@@ -194,7 +194,7 @@ body.padopen{padding-bottom:340px}
   <div class="big" id="rBig" hidden><span id="rLabel">本月總額</span><b id="rTotal">$0</b></div>
   <div class="rank" id="rRank"></div>
   <div id="rList"></div>
-  <div id="imp" hidden><h3 style="font-size:18px;font-weight:900;margin-bottom:6px">匯入舊資料</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">在舊的 Claude 網頁按「複製全部資料（搬家用）」，再貼到下面。</p><textarea id="impTxt" placeholder="貼上這裡"></textarea><label class="ap" style="justify-content:flex-start;margin-top:8px"><input type="checkbox" id="impOnly" checked> 只匯入客戶名單（不要舊的出貨紀錄和價格）</label><div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="primary" id="impGo">開始匯入</button><button id="impX">關閉</button><span id="impMsg" style="font-weight:700"></span></div></div>
+  <div id="imp" hidden><h3 style="font-size:18px;font-weight:900;margin-bottom:6px">匯入舊資料</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">在舊的 Claude 網頁按「複製全部資料（搬家用）」，再貼到下面。</p><textarea id="impTxt" placeholder="貼上這裡"></textarea><label class="ap" style="justify-content:flex-start;margin-top:8px"><input type="checkbox" id="impOnly" checked> 只匯入客戶名單（不要舊的出貨紀錄和價格）</label><div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="primary" id="impGo">開始匯入</button><button id="impX">關閉</button><button id="impDel" class="mini danger">刪掉之前匯入的舊單</button><span id="impMsg" style="font-weight:700"></span></div></div>
 </section>
 </div>
 
@@ -442,6 +442,14 @@ $("rXls").onclick=async()=>{
 };
 $("rImpBtn").onclick=()=>{$("imp").hidden=false;$("impTxt").focus()};
 $("impX").onclick=()=>{$("imp").hidden=true};
+$("impDel").onclick=async()=>{const b=$("impDel"),m=$("impMsg");
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent="確定刪掉？再按一次";return}
+  if(mode!=="db"){m.textContent="請先登入";return}
+  b.disabled=true;m.textContent="刪除中…";
+  try{const ids=["o17966504611601v3p","o1796719440966t77l","o1796750816807tm5e"],bt=db.batch();ids.forEach(id=>bt.delete(db.collection("orders").doc(id)));
+    if(meta.prices)delete meta.prices["二姊"];if(meta.last)delete meta.last["二姊"];bt.set(db.doc("meta/book"),meta);await bt.commit();
+    m.textContent="已刪掉 3 張舊單";b.hidden=true;watchRep();watchDay()}
+  catch(e){m.textContent="刪除失敗，請再試一次";b.disabled=false}};
 $("impGo").onclick=async()=>{
   const m=$("impMsg");let d;
   try{d=JSON.parse($("impTxt").value.trim())}catch(e){m.textContent="看不懂貼上的內容，請重新複製一次";return}
