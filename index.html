@@ -73,6 +73,12 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 .sg-list[hidden]{display:none}
 .sg-list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--soft);border-radius:0;min-height:46px;padding:8px 14px;font-weight:700;font-size:17px;background:none}
 .sg-list button:hover,.sg-list button.hl{background:var(--peach)}
+.sgi{position:relative;overflow:hidden;border-bottom:1px solid var(--soft)}
+.sg-list .sgn{border-bottom:0;padding-right:96px}
+.sgi.open .sgn{background:var(--peach)}
+.sg-list .sgd{position:absolute;right:0;top:0;bottom:0;width:84px;border:0;border-radius:0;background:var(--red);color:#fff;text-align:center;padding:0;min-height:0;transform:translateX(100%);transition:transform .2s}
+.sgi.open .sgd{transform:none}
+.sg-list .sgd:hover{background:var(--red)}
 .cat{margin-bottom:12px}
 .cat h3{font-size:14px;font-weight:900;margin-bottom:6px;display:flex;gap:8px;align-items:center}
 .cat h3 span{background:var(--peach);padding:2px 10px;border-radius:999px}
@@ -264,7 +270,7 @@ const md=s=>{const p=s.split("-");return +p[1]+"/"+ +p[2]};
 const wk=s=>{const p=s.split("-");return "日一二三四五六"[new Date(+p[0],p[1]-1,+p[2]).getDay()]};
 
 /* ---------- storage: Firebase Firestore ---------- */
-let db=null,mode="wait",meta={prices:{},custs:[],unit:"台斤",last:{}};
+let db=null,mode="wait",meta={prices:{},custs:[],unit:"台斤",last:{},removed:[]};
 const lsGet=()=>({orders:{}});
 function setStat(t,c){$("stat").textContent=t;$("dot").className="dot "+(c||"")}
 function sub(month,cb){return subQ(q=>q.where("month","==",month),cb)}
@@ -340,7 +346,7 @@ $("oSave").onclick=async()=>{
   if(items.some(i=>!i.qty))return msg("有品項還沒填數量");
   const o={id:editing||("o"+Date.now()+Math.random().toString(36).slice(2,6)),date,month:date.slice(0,7),customer:cust,items,total:items.reduce((s,i)=>s+i.amt,0),ts:Date.now()};
   meta.prices[cust]=meta.prices[cust]||{};items.forEach(i=>meta.prices[cust][i.name]={price:i.price,unit:i.unit});meta.last=meta.last||{};meta.last[cust]=items.map(i=>({name:i.name,qty:i.qty,price:i.price,unit:i.unit}));
-  if(!meta.custs.includes(cust))meta.custs.push(cust);
+  if(!meta.custs.includes(cust))meta.custs.push(cust);if(meta.removed)meta.removed=meta.removed.filter(x=>x!==cust);
   $("oSave").disabled=true;
   try{await putOrder(o);lines=[];editing=null;drawLines();$("oCust").value="";keepCust=cust;drawCusts();drawDay();lastSaved=o;msg("已儲存 "+cust+" "+money(o.total));if($("oAuto").checked)passPrint(orderBody(o))}
   catch(e){msg(e&&e.code==="permission-denied"?"這個帳號沒有權限，請換帳號登入":e&&e.code==="resource-exhausted"?"今天的免費額度用完了，明天再試":"儲存失敗，請再試一次");checkSave()}
@@ -360,7 +366,7 @@ $("oCust").addEventListener("change",async()=>{
       drawLines();msg("已帶入 "+c+" 上一次的品項，改數量和單價就好");return}
   }
   const p=meta.prices[c]||{};lines.forEach(l=>{if(p[l.name]&&l.price==="")l.price=p[l.name].price});drawLines()});
-function allCusts(){return [...new Set([...CUSTOMERS,...meta.custs,...dayOrders.map(o=>o.customer),...repOrders.map(o=>o.customer)])].sort((a,b)=>a.localeCompare(b,"zh-TW"))}
+function allCusts(){const rm=new Set(meta.removed||[]);return [...new Set([...CUSTOMERS,...meta.custs,...dayOrders.map(o=>o.customer),...repOrders.map(o=>o.customer)])].filter(n=>!rm.has(n)).sort((a,b)=>a.localeCompare(b,"zh-TW"))}
 function drawCusts(){
   const all=allCusts();
   $("custList").innerHTML=all.map(c=>`<option value="${esc(c)}">`).join("");
@@ -551,16 +557,27 @@ addEventListener("keydown",e=>{if(e.key==="Escape")$("pv").hidden=true});
 
 /* ---------- 客戶名單（自己畫，電腦版也能顯示） ---------- */
 function attachSuggest(inp){
-  const box=inp.parentNode.querySelector(".sg-list");let hl=-1;
+  const box=inp.parentNode.querySelector(".sg-list");let hl=-1,sx=0,sy=0,row=null,swiped=false;
   const show=()=>{const v=inp.value.trim(),all=allCusts(),m=(v?all.filter(n=>n.includes(v)&&n!==v):all).slice(0,60);
     hl=-1;if(!m.length){box.hidden=true;return}
-    box.innerHTML=m.map(n=>`<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join("");box.hidden=false};
+    box.innerHTML=m.map(n=>`<div class="sgi"><button type="button" class="sgn" data-n="${esc(n)}">${esc(n)}</button><button type="button" class="sgd" data-dc="${esc(n)}">刪除</button></div>`).join("");box.hidden=false};
   const pick=n=>{inp.value=n;box.hidden=true;inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}))};
   inp.addEventListener("focus",show);inp.addEventListener("input",()=>{if(document.activeElement===inp)show()});
   inp.addEventListener("blur",()=>setTimeout(()=>box.hidden=true,150));
-  box.addEventListener("pointerdown",e=>{const b=e.target.closest("[data-n]");if(b){e.preventDefault();pick(b.dataset.n)}});
-  box.addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(b)pick(b.dataset.n)});
-  inp.addEventListener("keydown",e=>{const bs=[...box.querySelectorAll("button")];if(box.hidden||!bs.length)return;
+  box.addEventListener("pointerdown",e=>{if(e.target.closest("button"))e.preventDefault()});
+  box.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;row=e.target.closest(".sgi");swiped=false},{passive:true});
+  box.addEventListener("touchmove",e=>{if(!row)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;box.querySelectorAll(".sgi.open").forEach(r=>{if(r!==row)r.classList.remove("open")});row.classList.toggle("open",dx<0)}},{passive:true});
+  box.addEventListener("click",async e=>{
+    const d=e.target.closest("[data-dc]");
+    if(d){const n=d.dataset.dc;meta.custs=(meta.custs||[]).filter(x=>x!==n);meta.removed=[...new Set([...(meta.removed||[]),n])];
+      d.closest(".sgi").remove();if(!box.querySelector(".sgi"))box.hidden=true;drawCusts();
+      try{await db.doc("meta/book").set(meta)}catch(err){msg("刪除客戶失敗，請再試一次")}return}
+    const b=e.target.closest("[data-n]");if(!b)return;
+    if(swiped){swiped=false;return}
+    const r=b.closest(".sgi");if(r.classList.contains("open")){r.classList.remove("open");return}
+    pick(b.dataset.n)});
+  inp.addEventListener("keydown",e=>{const bs=[...box.querySelectorAll(".sgn")];if(box.hidden||!bs.length)return;
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();hl=(hl+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle("hl",i===hl));bs[hl].scrollIntoView({block:"nearest"})}
     else if(e.key==="Enter"){e.preventDefault();pick((bs[hl]||bs[0]).dataset.n)}else if(e.key==="Escape")box.hidden=true});
 }
@@ -593,7 +610,7 @@ auth.onAuthStateChanged(u=>{
   $("gate").hidden=true;b.textContent="登出";b.onclick=()=>auth.signOut().then(()=>location.reload());
   mode="db";checkSave();
   if(started)return;started=true;start();
-  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{}};drawCusts()}},()=>{});
+  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[]};drawCusts()}},()=>{});
 });
 }
 </script>
