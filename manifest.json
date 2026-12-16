@@ -1,0 +1,10 @@
+{
+  "name": "禾華出貨",
+  "short_name": "禾華出貨",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8ec",
+  "theme_color": "#d8261c",
+  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]
+}
