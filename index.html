@@ -233,7 +233,7 @@ body.padopen{padding-bottom:340px}
 #pvBody .n{text-align:right;white-space:nowrap}#pvBody .b{font-weight:700}#pvBody .d{white-space:nowrap}
 </style>
 <div id="pv" hidden><div class="pv-box" role="dialog" aria-label="預覽">
-  <div class="pv-bar"><button class="primary" id="pvPass">出單機列印</button><button class="primary" id="pvPrint">一般印表機</button><button class="primary" id="pvDl">下載 PDF</button><button class="primary" id="pvDl80">出單機 80mm</button><label id="lenBox" style="font-size:14px;display:flex;align-items:center;gap:6px">每張長度<select id="pvLen" style="min-height:40px;width:auto;padding:4px 8px;font-size:15px"><option value="0">自動</option><option>10</option><option>12</option><option>15</option><option>18</option><option>20</option><option>25</option><option>30</option></select>公分</label><button id="pvX">關閉</button><span id="pvNote"></span></div>
+  <div class="pv-bar"><button class="primary" id="pvPass">出單機列印</button><button class="primary" id="pvPrint" hidden>一般印表機</button><button class="primary" id="pvDl">下載 PDF</button><button class="primary" id="pvDl80" hidden>出單機 80mm</button><label id="lenBox" hidden style="font-size:14px;display:flex;align-items:center;gap:6px">每張長度<select id="pvLen" style="min-height:40px;width:auto;padding:4px 8px;font-size:15px"><option value="0">自動</option><option>10</option><option>12</option><option>15</option><option>18</option><option>20</option><option>25</option><option>30</option></select>公分</label><button id="pvX">關閉</button><span id="pvNote"></span></div>
   <div class="scroll" id="pvBody"></div>
 </div></div>
 
@@ -517,7 +517,7 @@ async function makePdf(narrow){
     return pdf.output("blob");
   }finally{box.remove()}
 }
-function showPv(body,name){pvName=name;$("pvBody").innerHTML=body;$("pvNote").textContent="出單機按「出單機列印」；一般印表機（AirPrint、電腦）按「一般印表機」；要傳給客戶按「下載 PDF」。";$("pv").hidden=false;$("pvPass").focus()}
+function showPv(body,name){pvName=name;$("pvBody").innerHTML=body;$("pvNote").textContent="按「出單機列印」直接出單；要傳給客戶按「下載 PDF」。";$("pv").hidden=false;$("pvPass").focus()}
 try{$("pvLen").value=localStorage.getItem("pvLen")||"0"}catch(e){}
 $("pvLen").onchange=()=>{try{localStorage.setItem("pvLen",$("pvLen").value)}catch(e){}};
 try{$("oAuto").checked=localStorage.getItem("autoPrint")==="1"}catch(e){}
