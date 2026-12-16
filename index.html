@@ -193,7 +193,7 @@ body.padopen{padding-bottom:340px}
 @media(max-width:600px){.rep-h{grid-template-columns:1fr}}
 </style>
 <section id="vReport" hidden>
-  <div class="presets"><button class="mini" data-pre="thisM">本月</button><button class="mini" data-pre="lastM">上個月</button><button class="mini" data-pre="d15a">1–15日</button><button class="mini" data-pre="d15b">16日–月底</button><button class="mini" data-pre="today">今天</button><button class="mini" data-pre="half">近半年</button><button class="mini danger" id="rClear">清除</button><button class="mini" id="rXls">匯出 Excel</button><button class="mini" id="rImpBtn">匯入舊資料</button><span id="xlsMsg" style="font-size:13px;color:var(--mute);align-self:center"></span></div>
+  <div class="presets"><button class="mini" data-pre="today">今日</button><button class="mini" data-pre="thisM">本月</button><button class="mini" data-pre="lastM">上月</button><button class="mini" data-pre="half">近半年</button><button class="mini danger" id="rClear">清除</button><button class="mini" id="rXls">匯出 Excel</button><button class="mini" id="rImpBtn" hidden>匯入舊資料</button><span id="xlsMsg" style="font-size:13px;color:var(--mute);align-self:center"></span></div>
   <div class="rep-h">
     <div class="range"><div><label class="f" for="rFrom">從</label><input type="date" id="rFrom"></div><span>～</span><div><label class="f" for="rTo">到</label><input type="date" id="rTo"></div></div>
     <div><label class="f" for="rCust">客戶</label><div class="sg"><input id="rCust" placeholder="輸入客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div></div>
