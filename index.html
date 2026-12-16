@@ -75,9 +75,9 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 .sg-list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--soft);border-radius:0;min-height:46px;padding:8px 14px;font-weight:700;font-size:17px;background:none}
 .sg-list button:hover,.sg-list button.hl{background:var(--peach)}
 .sgi{position:relative;overflow:hidden;border-bottom:1px solid var(--soft)}
-.sg-list .sgn{border-bottom:0;padding-right:96px}
+.sg-list .sgn{border-bottom:0;padding-right:120px}
 .sgi.open .sgn{background:var(--peach)}
-.sg-list .sgd{position:absolute;right:0;top:0;bottom:0;width:84px;border:0;border-radius:0;background:var(--red);color:#fff;text-align:center;padding:0;min-height:0;transform:translateX(100%);transition:transform .2s}
+.sg-list .sgd{position:absolute;right:0;top:0;bottom:0;width:108px;font-size:15px;border:0;border-radius:0;background:var(--red);color:#fff;text-align:center;padding:0;min-height:0;transform:translateX(100%);transition:transform .2s}
 .sgi.open .sgd{transform:none}
 .sg-list .sgd:hover{background:var(--red)}
 .cat{margin-bottom:12px}
@@ -558,7 +558,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape")$("pv").hidden=true});
 
 /* ---------- 客戶名單（自己畫，電腦版也能顯示） ---------- */
 function attachSuggest(inp){
-  const box=inp.parentNode.querySelector(".sg-list");let hl=-1,sx=0,sy=0,row=null,swiped=false;
+  const box=inp.parentNode.querySelector(".sg-list");let hl=-1,sx=0,sy=0,row=null,swiped=false,swT=0;
   const show=()=>{const v=inp.value.trim(),all=allCusts(),m=(v?all.filter(n=>n.includes(v)&&n!==v):all).slice(0,60);
     hl=-1;if(!m.length){box.hidden=true;return}
     box.innerHTML=m.map(n=>`<div class="sgi"><button type="button" class="sgn" data-n="${esc(n)}">${esc(n)}</button><button type="button" class="sgd" data-dc="${esc(n)}">刪除</button></div>`).join("");box.hidden=false};
@@ -568,9 +568,11 @@ function attachSuggest(inp){
   box.addEventListener("pointerdown",e=>{if(e.target.closest("button"))e.preventDefault()});
   box.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;row=e.target.closest(".sgi");swiped=false},{passive:true});
   box.addEventListener("touchmove",e=>{if(!row)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-    if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;box.querySelectorAll(".sgi.open").forEach(r=>{if(r!==row)r.classList.remove("open")});row.classList.toggle("open",dx<0)}},{passive:true});
+    if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;swT=Date.now();box.querySelectorAll(".sgi.open").forEach(r=>{if(r!==row)r.classList.remove("open")});row.classList.toggle("open",dx<0)}},{passive:true});
   box.addEventListener("click",async e=>{
     const d=e.target.closest("[data-dc]");
+    if(d&&Date.now()-swT<600)return;
+    if(d&&!d.dataset.sure){d.dataset.sure=1;d.textContent="確定刪除？";setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent="刪除"}},3000);return}
     if(d){const n=d.dataset.dc;meta.custs=(meta.custs||[]).filter(x=>x!==n);meta.removed=[...new Set([...(meta.removed||[]),n])];
       d.closest(".sgi").remove();if(!box.querySelector(".sgi"))box.hidden=true;drawCusts();
       try{await db.doc("meta/book").set(meta)}catch(err){msg("刪除客戶失敗，請再試一次")}return}
