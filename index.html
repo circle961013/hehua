@@ -97,7 +97,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 .x{border:0;background:none;font-size:22px;color:var(--mute);min-width:44px;padding:0}
 .empty{color:var(--mute);text-align:center;padding:18px 8px;font-size:15px}
 #upRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:10px;border:2px solid var(--red);border-radius:12px;background:var(--peach);font-weight:700}#upRow[hidden]{display:none}
-#upRow input{width:6em;font-size:20px;font-weight:900}.up1{white-space:nowrap}.lines tr.upon .up1{background:var(--red);color:#fff;border-color:var(--red)}
+#upRow input{width:6em;font-size:20px;font-weight:900}.up1{white-space:nowrap}.up1.on{background:var(--red);color:#fff;border-color:var(--red)}
 .up-dir{min-width:56px;background:var(--red);color:#fff;border-color:var(--red)}.up-dir.down{background:#1f6fb2;border-color:#1f6fb2}
 .tot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-top:2px solid var(--line);background:var(--peach)}
 .tot b{font-size:clamp(28px,6vw,40px);font-weight:900;font-variant-numeric:tabular-nums}
@@ -126,7 +126,6 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
     <div class="lines">
       <table><thead><tr><th>品項</th><th>數量</th><th>單價</th><th class="num">金額</th><th></th><th></th></tr></thead><tbody id="lines"></tbody></table>
       <div class="empty" id="linesEmpty">點上面的品項加進這張單</div>
-      <div id="upRow" hidden><b id="upName"></b><span>單價</span><button id="upDir" class="up-dir">漲</button><input id="upVal" inputmode="decimal" placeholder="多少"><span>元</span><button class="primary" id="upGo">套用</button></div>
     </div>
     <div class="tot">
       <div><small>本單合計</small><b id="oTotal">$0</b><div class="msg" id="oMsg"></div></div>
@@ -306,13 +305,13 @@ $("picker").addEventListener("click",e=>{
   const rows=$("lines").rows;if(name)setActive(lines.length-1,"q");else rows[rows.length-1].querySelector(".nm").focus();
 });
 function amt(l){return Math.round((parseFloat(l.qty)||0)*(parseFloat(l.price)||0))}
-function drawLines(){closePad();$("upRow").hidden=true;
+function drawLines(){closePad();
   $("lines").innerHTML=lines.map((l,i)=>`<tr data-i="${i}">
     <td class="c-name">${l.custom?`<input class="nm" value="${esc(l.name)}" placeholder="品項名稱">`:`<span class="pname">${esc(l.name)}</span>`}</td>
     <td><input class="q" type="text" inputmode="none" readonly min="0" value="${esc(l.qty)}" placeholder="數量"></td>
     <td class="c-p"><input class="p" type="text" inputmode="none" readonly min="0" value="${esc(l.price)}" placeholder="單價"></td>
     <td class="num c-amt">${money(amt(l))}</td>
-    <td class="c-up"><button class="mini up1">漲價</button></td>
+    <td class="c-up"><button class="mini up1${l.up?" on":""}">${l.up?"漲價 ✓":"漲價"}</button></td>
     <td class="c-x"><button class="x" aria-label="移除">×</button></td></tr>`).join("");
   $("linesEmpty").hidden=lines.length>0;updTotal();
 }
@@ -343,23 +342,13 @@ $("lines").addEventListener("click",e=>{if(e.target.closest(".x")){lines.splice(
 function updTotal(){$("oTotal").textContent=money(lines.reduce((s,l)=>s+amt(l),0));$("oSave").textContent=editing?"儲存修改":"儲存這張單";checkSave()}
 function checkSave(){$("oSave").disabled=mode!=="db"||!lines.length}
 function msg(t){$("oMsg").textContent=t;if(t)setTimeout(()=>{if($("oMsg").textContent===t)$("oMsg").textContent=""},4000)}
-let upSign=1;
-let upIdx=-1;
-$("lines").addEventListener("click",e=>{const b=e.target.closest(".up1");if(!b)return;const i=+b.closest("tr").dataset.i,r=$("upRow");
-  if(!r.hidden&&upIdx===i){r.hidden=true;b.closest("tr").classList.remove("upon");return}
-  closePad();upIdx=i;document.querySelectorAll("#lines tr.upon").forEach(t=>t.classList.remove("upon"));b.closest("tr").classList.add("upon");
-  $("upName").textContent=lines[i].name||"這一項";$("upVal").value="";r.hidden=false;$("upVal").focus()});
-$("upDir").onclick=()=>{upSign=-upSign;$("upDir").textContent=upSign>0?"漲":"降";$("upDir").classList.toggle("down",upSign<0)};
-$("upGo").onclick=()=>{const d=upSign*(parseFloat($("upVal").value)||0);if(!d)return msg("請輸入要調多少元");
-  const l=lines[upIdx];if(!l)return;if(l.price===""||isNaN(parseFloat(l.price))){msg("這一項還沒有填單價");return}
-  const o=parseFloat(l.price);l.price=String(Math.max(0,Math.round((o+d)*100)/100));
-  drawLines();msg(`${l.name} 單價 ${money(o)} → ${money(+l.price)}`)};
+$("lines").addEventListener("click",e=>{const b=e.target.closest(".up1");if(!b)return;const l=lines[+b.closest("tr").dataset.i];l.up=!l.up;b.classList.toggle("on",l.up);b.textContent=l.up?"漲價 ✓":"漲價"});
 $("oClear").onclick=()=>{lines=[];editing=null;drawLines();msg("")};
 $("oSave").onclick=async()=>{
   const cust=$("oCust").value.trim(),date=$("oDate").value;
   if(!cust)return msg("請先填客戶名稱"),$("oCust").focus();
   if(!date)return msg("請選日期");
-  const items=lines.filter(l=>l.name.trim()).map(l=>({name:l.name.trim(),note:l.note||"",qty:parseFloat(l.qty)||0,unit:l.unit,price:parseFloat(l.price)||0,amt:amt(l)}));
+  const items=lines.filter(l=>l.name.trim()).map(l=>({name:l.name.trim(),note:l.note||"",qty:parseFloat(l.qty)||0,unit:l.unit,price:parseFloat(l.price)||0,amt:amt(l),...(l.up?{up:true}:{})}));
   if(!items.length)return msg("請至少加一個品項");
   if(items.some(i=>!i.qty))return msg("有品項還沒填數量");
   const o={id:editing||("o"+Date.now()+Math.random().toString(36).slice(2,6)),date,month:date.slice(0,7),customer:cust,items,total:items.reduce((s,i)=>s+i.amt,0),ts:Date.now()};
@@ -398,7 +387,7 @@ function isAdd(o,pool){return pool.some(x=>x.id!==o.id&&x.customer===o.customer&
 const ADD=`<span class="addtag">追加</span>`;
 function byTime(list){return [...list].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts)}
 function orderCard(o,withEdit){
-  return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center"><b class="num">${money(o.total)}</b><button class="mini" data-po="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}</ul></div>`;
+  return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center"><b class="num">${money(o.total)}</b><button class="mini" data-po="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}</ul></div>`;
 }
 function drawDay(){
   const d=$("oDate").value||today(),c=$("oCust").value.trim()||keepCust,list=c?dayOrders.filter(o=>o.date===d&&o.customer===c).sort((a,b)=>b.ts-a.ts):[];
@@ -412,7 +401,7 @@ document.addEventListener("click",async e=>{
   const ed=e.target.closest("[data-ed]"),del=e.target.closest("[data-del]");
   if(ed){const o=[...dayOrders,...repOrders].find(x=>x.id===ed.dataset.ed);if(!o)return;
     editing=o.id;$("oDate").value=o.date;$("oCust").value=o.customer;
-    lines=o.items.map(i=>({name:i.name,custom:!CATS.some(c=>c[1].includes(i.name)),note:i.note,qty:String(i.qty),unit:i.unit,price:String(i.price)}));
+    lines=o.items.map(i=>({name:i.name,custom:!CATS.some(c=>c[1].includes(i.name)),note:i.note,qty:String(i.qty),unit:i.unit,price:String(i.price),up:!!i.up}));
     location.hash="order";drawLines();watchDay();msg("正在修改這張單，改完按「儲存修改」");scrollTo({top:0,behavior:"smooth"})}
   if(del){if(del.dataset.sure){try{await delOrder(del.dataset.del)}catch(err){msg("刪除失敗")}}
     else{del.dataset.sure=1;del.textContent="確定刪除？";setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.textContent="刪除"}},3000)}}
@@ -458,7 +447,7 @@ $("rXls").onclick=async()=>{
   const q=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const rows=[["日期","星期","客戶","追加","品項","數量","單價","金額","這張單合計"]];
   list.forEach(o=>{const add=repOrders.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
-    o.items.forEach((i,k)=>rows.push([o.date,wk(o.date),o.customer,add,i.name,i.qty,i.price,i.amt,k?"":o.total]))});
+    o.items.forEach((i,k)=>rows.push([o.date,wk(o.date),o.customer,add,i.name+(i.up?"（漲價）":""),i.qty,i.price,i.amt,k?"":o.total]))});
   rows.push([],["","","","","","","","總金額",list.reduce((s,o)=>s+o.total,0)]);
   const csv="\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n");
   try{await dl.save({filename:`${fc?fc.replace(/[\\/:*?"<>|]/g,""):"全部客戶"} ${monTxt(a,b)}.csv`,data:new Blob([csv],{type:"text/csv"})});m.textContent="已下載，用 Excel 打開就可以"}
@@ -516,7 +505,7 @@ function stmtBody(n,detail){
     return `<h1>禾華食品　帳單</h1>${per}<table><thead><tr><th>日期</th><th class="n">金額</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="n">總金額</td><td class="n b">${money(sum(list))}</td></tr></tfoot></table>`;
   }
   const blocks=byTime(list).map(o=>{const it=o.items,add=isAdd(o,list);
-    return `<div class="day"><h2>${o.date.replace(/-/g,"/")}（${wk(o.date)}）${add?" <span class='box'>追加</span>":""}</h2><table><thead><tr><th>品項</th><th class="n">數量</th><th class="n">單價</th><th class="n">金額</th></tr></thead><tbody>${it.map(i=>`<tr><td>${esc(i.name)}</td><td class="n">${i.qty}${esc(i.unit)}</td><td class="n">${money(i.price)}</td><td class="n">${money(i.amt)}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="3" class="n">${add?"追加小計":"小計"}</td><td class="n b">${money(o.total)}</td></tr></tfoot></table></div>`}).join("");
+    return `<div class="day"><h2>${o.date.replace(/-/g,"/")}（${wk(o.date)}）${add?" <span class='box'>追加</span>":""}</h2><table><thead><tr><th>品項</th><th class="n">數量</th><th class="n">單價</th><th class="n">金額</th></tr></thead><tbody>${it.map(i=>`<tr><td>${esc(i.name)}${i.up?" <span class='box'>漲價</span>":""}</td><td class="n">${i.qty}${esc(i.unit)}</td><td class="n">${money(i.price)}</td><td class="n">${money(i.amt)}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="3" class="n">${add?"追加小計":"小計"}</td><td class="n b">${money(o.total)}</td></tr></tfoot></table></div>`}).join("");
   return `<h1>禾華食品　對帳單</h1>${per}${blocks}<p class="grand">總金額　<b>${money(sum(list))}</b></p>`;
 }
 const STMT_CSS=`body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#111;margin:24px}h1{font-size:26px;text-align:center;margin:0 0 12px;letter-spacing:.3em}.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:15px;border-bottom:2px solid #111;padding-bottom:8px}table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}th,td{border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:middle}th{background:#f3eadb}.n{text-align:right;white-space:nowrap}.b{font-weight:700}.d{white-space:nowrap}tfoot td{font-size:17px;font-weight:700;background:#f3eadb}.day{margin-top:16px;break-inside:avoid}.day h2{font-size:17px;margin:0 0 4px}.day table{margin-top:4px}tfoot td{font-size:15px}.grand{text-align:right;font-size:20px;margin-top:18px;border-top:2px solid #111;padding-top:8px}.box{display:inline-block;border:2px solid #111;padding:0 6px;border-radius:4px;font-weight:700;letter-spacing:0;line-height:1.3}@page{margin:12mm}`;
@@ -568,7 +557,7 @@ function passPrint(body){
 }
 function orderBody(o){
   return `<h1>禾華食品　出貨單</h1><p class="meta"><b>客戶：${esc(o.customer)}</b><span>日期：${esc(o.date.replace(/-/g,"/"))}（${wk(o.date)}）${isAdd(o,[...dayOrders,...repOrders])?" <span class='box'>追加</span>":""}</span></p>
-<table><thead><tr><th>品項</th><th class="n">數量</th><th class="n">單價</th><th class="n">金額</th></tr></thead><tbody>${o.items.map(i=>`<tr><td>${esc(i.name)}${i.note?"（"+esc(i.note)+"）":""}</td><td class="n">${i.qty}${esc(i.unit)}</td><td class="n">${money(i.price)}</td><td class="n">${money(i.amt)}</td></tr>`).join("")}</tbody>
+<table><thead><tr><th>品項</th><th class="n">數量</th><th class="n">單價</th><th class="n">金額</th></tr></thead><tbody>${o.items.map(i=>`<tr><td>${esc(i.name)}${i.up?" <span class='box'>漲價</span>":""}${i.note?"（"+esc(i.note)+"）":""}</td><td class="n">${i.qty}${esc(i.unit)}</td><td class="n">${money(i.price)}</td><td class="n">${money(i.amt)}</td></tr>`).join("")}</tbody>
 <tfoot><tr><td colspan="3" class="n">總金額</td><td class="n b">${money(o.total)}</td></tr></tfoot></table>`;
 }
 addEventListener("keydown",e=>{if(e.key==="Escape")$("pv").hidden=true});
