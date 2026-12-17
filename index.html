@@ -445,10 +445,11 @@ $("rXls").onclick=async()=>{
   const fc=$("rCust").value.trim(),list=byTime(repOrders.filter(o=>!fc||o.customer.includes(fc)));
   if(!list.length){m.textContent="這段期間沒有單可以匯出";return}
   const q=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const rows=[["日期","星期","客戶","追加","品項","數量","單價","金額","這張單合計"]];
+  const rows=[["日期","星期","客戶","追加","品項","數量","單價","金額"]];
   list.forEach(o=>{const add=repOrders.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
-    o.items.forEach((i,k)=>rows.push([o.date,wk(o.date),o.customer,add,i.name+(i.up?"（漲價）":""),i.qty,i.price,i.amt,k?"":o.total]))});
-  rows.push([],["","","","","","","","總金額",list.reduce((s,o)=>s+o.total,0)]);
+    o.items.forEach((i,k)=>rows.push([k?"":o.date,k?"":wk(o.date),k?"":o.customer,k?"":add,i.name+(i.up?"（漲價）":""),i.qty,i.price,i.amt]));
+    rows.push(["","","","","","","合計",o.total])});
+  rows.push([],["","","","","","","總金額",list.reduce((s,o)=>s+o.total,0)]);
   const csv="\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n");
   try{await dl.save({filename:`${fc?fc.replace(/[\\/:*?"<>|]/g,""):"全部客戶"} ${monTxt(a,b)}.csv`,data:new Blob([csv],{type:"text/csv"})});m.textContent="已下載，用 Excel 打開就可以"}
   catch(e){m.textContent="沒有下載成功，請再按一次"}
