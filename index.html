@@ -97,7 +97,8 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 .x{border:0;background:none;font-size:22px;color:var(--mute);min-width:44px;padding:0}
 .empty{color:var(--mute);text-align:center;padding:18px 8px;font-size:15px}
 #upRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:10px;border:2px solid var(--red);border-radius:12px;background:var(--peach);font-weight:700}#upRow[hidden]{display:none}
-#upRow input{width:6em;font-size:20px;font-weight:900}.up-dir{min-width:56px;background:var(--red);color:#fff;border-color:var(--red)}.up-dir.down{background:#1f6fb2;border-color:#1f6fb2}
+#upRow input{width:6em;font-size:20px;font-weight:900}.up1{white-space:nowrap}.lines tr.upon .up1{background:var(--red);color:#fff;border-color:var(--red)}
+.up-dir{min-width:56px;background:var(--red);color:#fff;border-color:var(--red)}.up-dir.down{background:#1f6fb2;border-color:#1f6fb2}
 .tot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-top:2px solid var(--line);background:var(--peach)}
 .tot b{font-size:clamp(28px,6vw,40px);font-weight:900;font-variant-numeric:tabular-nums}
 .tot small{color:var(--mute);font-weight:700;margin-right:8px}
@@ -110,7 +111,8 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
   .lines tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;padding:10px 0;border-bottom:1px solid var(--soft)}
   .lines td{padding:0}
   .lines td.c-name{grid-column:1/3}.lines td.c-x{grid-row:1;grid-column:3}
-  .lines td.c-amt{grid-column:1/4;text-align:right;font-weight:900}
+  .lines td.c-amt{grid-column:2/4;grid-row:3;text-align:right;font-weight:900;align-self:center}
+  .lines td.c-up{grid-column:1/2;grid-row:3}
   .lines td.c-p input{min-width:0}
 }
 </style>
@@ -122,13 +124,13 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
     </div>
     <div class="picker" id="picker"></div>
     <div class="lines">
-      <table><thead><tr><th>品項</th><th>數量</th><th>單價</th><th class="num">金額</th><th></th></tr></thead><tbody id="lines"></tbody></table>
+      <table><thead><tr><th>品項</th><th>數量</th><th>單價</th><th class="num">金額</th><th></th><th></th></tr></thead><tbody id="lines"></tbody></table>
       <div class="empty" id="linesEmpty">點上面的品項加進這張單</div>
-      <div id="upRow" hidden><span>每項單價</span><button id="upDir" class="up-dir">漲</button><input id="upVal" inputmode="decimal" placeholder="多少"><span>元</span><button class="primary" id="upGo">套用</button></div>
+      <div id="upRow" hidden><b id="upName"></b><span>單價</span><button id="upDir" class="up-dir">漲</button><input id="upVal" inputmode="decimal" placeholder="多少"><span>元</span><button class="primary" id="upGo">套用</button></div>
     </div>
     <div class="tot">
       <div><small>本單合計</small><b id="oTotal">$0</b><div class="msg" id="oMsg"></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="oUp">漲價</button><button id="oClear">清空</button><button class="primary" id="oSave" disabled>儲存這張單</button><label class="ap"><input type="checkbox" id="oAuto"> 存好直接出單</label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="oClear">清空</button><button class="primary" id="oSave" disabled>儲存這張單</button><label class="ap"><input type="checkbox" id="oAuto"> 存好直接出單</label></div>
     </div>
   </div>
   <div id="pad" hidden>
@@ -304,12 +306,13 @@ $("picker").addEventListener("click",e=>{
   const rows=$("lines").rows;if(name)setActive(lines.length-1,"q");else rows[rows.length-1].querySelector(".nm").focus();
 });
 function amt(l){return Math.round((parseFloat(l.qty)||0)*(parseFloat(l.price)||0))}
-function drawLines(){closePad();
+function drawLines(){closePad();$("upRow").hidden=true;
   $("lines").innerHTML=lines.map((l,i)=>`<tr data-i="${i}">
     <td class="c-name">${l.custom?`<input class="nm" value="${esc(l.name)}" placeholder="品項名稱">`:`<span class="pname">${esc(l.name)}</span>`}</td>
     <td><input class="q" type="text" inputmode="none" readonly min="0" value="${esc(l.qty)}" placeholder="數量"></td>
     <td class="c-p"><input class="p" type="text" inputmode="none" readonly min="0" value="${esc(l.price)}" placeholder="單價"></td>
     <td class="num c-amt">${money(amt(l))}</td>
+    <td class="c-up"><button class="mini up1">漲價</button></td>
     <td class="c-x"><button class="x" aria-label="移除">×</button></td></tr>`).join("");
   $("linesEmpty").hidden=lines.length>0;updTotal();
 }
@@ -341,11 +344,16 @@ function updTotal(){$("oTotal").textContent=money(lines.reduce((s,l)=>s+amt(l),0
 function checkSave(){$("oSave").disabled=mode!=="db"||!lines.length}
 function msg(t){$("oMsg").textContent=t;if(t)setTimeout(()=>{if($("oMsg").textContent===t)$("oMsg").textContent=""},4000)}
 let upSign=1;
-$("oUp").onclick=()=>{if(!lines.length)return msg("先點品項加進這張單");const r=$("upRow");r.hidden=!r.hidden;if(!r.hidden){closePad();$("upVal").value="";$("upVal").focus()}};
+let upIdx=-1;
+$("lines").addEventListener("click",e=>{const b=e.target.closest(".up1");if(!b)return;const i=+b.closest("tr").dataset.i,r=$("upRow");
+  if(!r.hidden&&upIdx===i){r.hidden=true;b.closest("tr").classList.remove("upon");return}
+  closePad();upIdx=i;document.querySelectorAll("#lines tr.upon").forEach(t=>t.classList.remove("upon"));b.closest("tr").classList.add("upon");
+  $("upName").textContent=lines[i].name||"這一項";$("upVal").value="";r.hidden=false;$("upVal").focus()});
 $("upDir").onclick=()=>{upSign=-upSign;$("upDir").textContent=upSign>0?"漲":"降";$("upDir").classList.toggle("down",upSign<0)};
 $("upGo").onclick=()=>{const d=upSign*(parseFloat($("upVal").value)||0);if(!d)return msg("請輸入要調多少元");
-  let n=0;lines.forEach(l=>{if(l.price!==""&&!isNaN(parseFloat(l.price))){l.price=String(Math.max(0,Math.round((parseFloat(l.price)+d)*100)/100));n++}});
-  $("upRow").hidden=true;drawLines();msg(n?`${n} 項單價都${d>0?"漲":"降"}了 ${Math.abs(d)} 元`:"還沒有填單價的品項")};
+  const l=lines[upIdx];if(!l)return;if(l.price===""||isNaN(parseFloat(l.price))){msg("這一項還沒有填單價");return}
+  const o=parseFloat(l.price);l.price=String(Math.max(0,Math.round((o+d)*100)/100));
+  drawLines();msg(`${l.name} 單價 ${money(o)} → ${money(+l.price)}`)};
 $("oClear").onclick=()=>{lines=[];editing=null;drawLines();msg("")};
 $("oSave").onclick=async()=>{
   const cust=$("oCust").value.trim(),date=$("oDate").value;
