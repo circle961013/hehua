@@ -457,11 +457,11 @@ const exportXls=async bill=>{
       days.forEach(d=>{const ds=os.filter(o=>o.date===d);let v1=0,v2=0;ds.forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);s1+=v1;s2+=v2;
         rows.push([oneMonth?+d.slice(8):md(d),v1||"",v2||""])});
       rows.push(["共",s1,s2],["總金額","",s1+s2])})}
-  else{rows=[["日期","星期","客戶","追加","品項","數量","單價","金額"]];
+  else{rows=[["日期","客戶","追加","品項","數量","單價","金額"]];
   list.forEach(o=>{const add=repOrders.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
-    o.items.forEach((i,k)=>rows.push([k?"":o.date,k?"":wk(o.date),k?"":o.customer,k?"":add,i.name+(i.up?"（漲價）":""),i.qty,i.price,i.amt]));
-    rows.push(["","","","","","","合計",o.total])});
-  rows.push([],["","","","","","","總金額",grand])}
+    o.items.forEach((i,k)=>rows.push([k?"":o.date+"（"+wk(o.date)+"）",k?"":o.customer,k?"":add,i.name+(i.up?"（漲價）":""),i.qty,i.price,i.amt]));
+    rows.push(["","","","","","合計",o.total])});
+  rows.push([],["","","","","","總金額",grand])}
   const csv="\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n");
   try{await dl.save({filename:`${fc?fc.replace(/[\\/:*?"<>|]/g,""):"全部客戶"} ${monTxt(a,b)}${bill?" 帳單":" 明細"}.csv`,data:new Blob([csv],{type:"text/csv"})});m.textContent="已下載，用 Excel 打開就可以"}
   catch(e){m.textContent="沒有下載成功，請再按一次"}
