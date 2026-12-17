@@ -55,7 +55,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <div class="wrap">
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；月底一鍵看每位客戶的總額。</p></div>
-  <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
+  <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="upBtn">漲價／降價</button><button class="mini" id="authBtn" hidden></button></div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -238,6 +238,31 @@ body.padopen{padding-bottom:340px}
 #pvBody .day{margin-top:16px}#pvBody .day h2{font-size:17px;margin:0 0 4px}#pvBody .grand{text-align:right;font-size:20px;margin-top:18px;border-top:2px solid #111;padding-top:8px}
 #pvBody .box{display:inline-block;border:2px solid #111;padding:0 6px;border-radius:4px;font-weight:700;letter-spacing:0;line-height:1.3}
 #pvBody .n{text-align:right;white-space:nowrap}#pvBody .b{font-weight:700}#pvBody .d{white-space:nowrap}
+</style>
+<div id="up" hidden><div class="up-box" role="dialog" aria-label="漲價">
+  <h2>漲價／降價</h2>
+  <p class="up-tip">改的是「下次開單自動帶入的單價」，已經存好的單不會變。</p>
+  <div class="up-g">
+    <div><label class="f" for="upItem">品項</label><select id="upItem"></select></div>
+    <div><label class="f" for="upCust">客戶</label><select id="upCust"></select></div>
+  </div>
+  <label class="f" style="margin-top:12px">每單位調整</label>
+  <div class="up-amt"><button id="upDir" class="up-dir">漲</button><input id="upVal" inputmode="decimal" placeholder="例如 5"><span>元</span></div>
+  <div id="upList" class="up-list"></div>
+  <div class="up-bar"><button id="upX">取消</button><button class="primary" id="upGo" disabled>套用</button></div>
+  <div class="msg" id="upMsg"></div>
+</div></div>
+<style>
+#up{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}#up[hidden]{display:none}
+.up-box{background:var(--card);border:2px solid var(--line);border-radius:16px;max-width:520px;width:100%;padding:18px}
+.up-box h2{font-size:24px;font-weight:900}.up-tip{color:var(--mute);font-size:14px;margin:6px 0 12px}
+.up-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.up-amt{display:flex;gap:8px;align-items:center}.up-amt input{font-size:22px;font-weight:900;min-height:52px}.up-amt span{font-weight:700}
+.up-dir{min-width:72px;min-height:52px;font-size:20px;background:var(--red);color:#fff;border-color:var(--red)}.up-dir.down{background:#1f6fb2;border-color:#1f6fb2}
+.up-list{margin:14px 0;max-height:40vh;overflow:auto;border-top:2px dashed var(--soft);font-size:15px}
+.up-list div{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid var(--soft)}.up-list b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.up-list .empty{display:block}
+.up-bar{display:flex;gap:8px;justify-content:flex-end}
 </style>
 <div id="pv" hidden><div class="pv-box" role="dialog" aria-label="預覽">
   <div class="pv-bar"><button class="primary" id="pvPrint" hidden>一般印表機</button><button class="primary" id="pvDl">下載 PDF</button><button class="primary" id="pvPass">出單機列印</button><button class="primary" id="pvDl80" hidden>出單機 80mm</button><label id="lenBox" hidden style="font-size:14px;display:flex;align-items:center;gap:6px">每張長度<select id="pvLen" style="min-height:40px;width:auto;padding:4px 8px;font-size:15px"><option value="0">自動</option><option>10</option><option>12</option><option>15</option><option>18</option><option>20</option><option>25</option><option>30</option></select>公分</label><button id="pvX">關閉</button><span id="pvNote"></span></div>
@@ -447,6 +472,30 @@ $("rXls").onclick=async()=>{
   try{await dl.save({filename:`${fc?fc.replace(/[\\/:*?"<>|]/g,""):"全部客戶"} ${monTxt(a,b)}.csv`,data:new Blob([csv],{type:"text/csv"})});m.textContent="已下載，用 Excel 打開就可以"}
   catch(e){m.textContent="沒有下載成功，請再按一次"}
 };
+/* ---------- 漲價／降價 ---------- */
+let upSign=1;
+function upItems(){const s=new Set();Object.values(meta.prices||{}).forEach(m=>Object.keys(m||{}).forEach(n=>s.add(n)));
+  const order=CATS.flatMap(c=>c[1]);return [...s].sort((a,b)=>{const i=order.indexOf(a),j=order.indexOf(b);return (i<0?999:i)-(j<0?999:j)||a.localeCompare(b,"zh-TW")})}
+function upRows(){const it=$("upItem").value,cu=$("upCust").value,d=upSign*(parseFloat($("upVal").value)||0),rows=[];
+  Object.keys(meta.prices||{}).sort((a,b)=>a.localeCompare(b,"zh-TW")).forEach(c=>{if(cu&&c!==cu)return;
+    Object.entries(meta.prices[c]||{}).forEach(([n,v])=>{if(it&&n!==it)return;const o=+(v&&v.price)||0;if(!o)return;
+      rows.push({c,n,o,nw:Math.max(0,Math.round((o+d)*100)/100)})})});
+  return {rows,d}}
+function upDraw(){const {rows,d}=upRows();
+  $("upList").innerHTML=rows.length?rows.map(r=>`<div><span>${esc(r.c)}・${esc(r.n)}</span><b>${money(r.o)} → ${d?money(r.nw):"?"}</b></div>`).join(""):'<span class="empty">這個品項／客戶還沒有記錄過單價，開過一次單之後才能調整</span>';
+  $("upGo").disabled=!rows.length||!d;$("upGo").textContent=rows.length&&d?`套用（${rows.length} 筆）`:"套用"}
+$("upBtn").onclick=()=>{if(mode!=="db"){setStat("請先登入","warn");return}
+  $("upItem").innerHTML='<option value="">全部品項</option>'+upItems().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  $("upCust").innerHTML='<option value="">全部客戶</option>'+Object.keys(meta.prices||{}).sort((a,b)=>a.localeCompare(b,"zh-TW")).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  $("upVal").value="";upSign=1;$("upDir").textContent="漲";$("upDir").classList.remove("down");$("upMsg").textContent="";$("up").hidden=false;upDraw()};
+$("upDir").onclick=()=>{upSign=-upSign;$("upDir").textContent=upSign>0?"漲":"降";$("upDir").classList.toggle("down",upSign<0);upDraw()};
+["upItem","upCust"].forEach(id=>$(id).addEventListener("change",upDraw));$("upVal").addEventListener("input",upDraw);
+$("upX").onclick=()=>{$("up").hidden=true};$("up").addEventListener("click",e=>{if(e.target.id==="up")$("up").hidden=true});
+$("upGo").onclick=async()=>{const {rows}=upRows();if(!rows.length)return;$("upGo").disabled=true;
+  rows.forEach(r=>{meta.prices[r.c][r.n].price=r.nw;(meta.last&&meta.last[r.c]||[]).forEach(i=>{if(i.name===r.n)i.price=r.nw})});
+  lines.forEach(l=>{const c=$("oCust").value.trim(),r=rows.find(x=>x.c===c&&x.n===l.name&&+l.price===x.o);if(r)l.price=String(r.nw)});drawLines();
+  try{await db.doc("meta/book").set(meta);$("upMsg").textContent=`已調整 ${rows.length} 筆單價`;setTimeout(()=>{$("up").hidden=true},1200)}
+  catch(e){$("upMsg").textContent="沒有存成功，請再試一次";$("upGo").disabled=false}};
 $("rImpBtn").onclick=()=>{$("imp").hidden=false;$("impTxt").focus()};
 $("impX").onclick=()=>{$("imp").hidden=true};
 $("impDel").onclick=async()=>{const b=$("impDel"),m=$("impMsg");
