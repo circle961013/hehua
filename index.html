@@ -451,7 +451,7 @@ const exportXls=async bill=>{
     const days=[];for(let d=new Date(a+"T00:00:00");ymd(d)<=b;d.setDate(d.getDate()+1))days.push(ymd(d));
     const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);
     const roc=y1===y2&&m1===m2?`${y1-1911}年${m1}月`:y1===y2?`${y1-1911}年${m1}-${m2}月`:`${y1-1911}年${m1}月-${y2-1911}年${m2}月`;
-    const rd=d=>{const[y,mm,dd]=d.split("-").map(Number);return `${y-1911}/${mm}/${dd}`};
+    const rd=d=>{const[y,mm,dd]=d.split("-").map(Number);return `${y-1911}/${String(mm).padStart(2,"0")}/${String(dd).padStart(2,"0")}`};
     [...new Set(list.map(o=>o.customer))].forEach(c=>{const os=list.filter(o=>o.customer===c);let s1=0,s2=0;
       const rows=[[T("禾華食品 貨款結算表"),T(""),T("")],[N("客戶："+c),C(roc,4),N("")],[H("日期"),H("金額"),H("追加")]];
       days.forEach(d=>{let v1=0,v2=0;os.filter(o=>o.date===d).forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);s1+=v1;s2+=v2;
