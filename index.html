@@ -447,7 +447,16 @@ const exportXls=async bill=>{
   const q=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const isAdd2=o=>repOrders.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
   const grand=list.reduce((s,o)=>s+o.total,0);let rows;
-  if(bill){rows=[["日期","星期","客戶","追加","金額"]];list.forEach(o=>rows.push([o.date,wk(o.date),o.customer,isAdd2(o),o.total]));rows.push([],["","","","總金額",grand])}
+  if(bill){rows=[];
+    const days=[];for(let d=new Date(a+"T00:00:00");ymd(d)<=b;d.setDate(d.getDate()+1))days.push(ymd(d));
+    const oneMonth=a.slice(0,7)===b.slice(0,7),[y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);
+    const roc=y1===y2&&m1===m2?`${y1-1911}年${m1}月`:y1===y2?`${y1-1911}年${m1}-${m2}月`:`${y1-1911}年${m1}月-${y2-1911}年${m2}月`;
+    const custs=[...new Set(list.map(o=>o.customer))];
+    custs.forEach((c,ci)=>{const os=list.filter(o=>o.customer===c);if(ci)rows.push([],[]);
+      rows.push(["禾華食品 貨款結算表"],[c],[roc],["日","金額","追加"]);let s1=0,s2=0;
+      days.forEach(d=>{const ds=os.filter(o=>o.date===d);let v1=0,v2=0;ds.forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);s1+=v1;s2+=v2;
+        rows.push([oneMonth?+d.slice(8):md(d),v1||"",v2||""])});
+      rows.push(["共",s1,s2],["總金額","",s1+s2])})}
   else{rows=[["日期","星期","客戶","追加","品項","數量","單價","金額"]];
   list.forEach(o=>{const add=repOrders.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
     o.items.forEach((i,k)=>rows.push([k?"":o.date,k?"":wk(o.date),k?"":o.customer,k?"":add,i.name+(i.up?"（漲價）":""),i.qty,i.price,i.amt]));
