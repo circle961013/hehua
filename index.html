@@ -197,7 +197,7 @@ body.padopen{padding-bottom:340px}
 @media(max-width:600px){.rep-h{grid-template-columns:1fr}}
 </style>
 <section id="vReport" hidden>
-  <div class="presets"><button class="mini" data-pre="today">今日</button><button class="mini" data-pre="thisM">本月</button><button class="mini" data-pre="lastM">上月</button><button class="mini" data-pre="half">近半年</button><button class="mini danger" id="rClear">清除</button><button class="mini" id="rXls">匯出 Excel</button><button class="mini" id="rImpBtn" hidden>匯入舊資料</button><span id="xlsMsg" style="font-size:13px;color:var(--mute);align-self:center"></span></div>
+  <div class="presets"><button class="mini" data-pre="today">今日</button><button class="mini" data-pre="thisM">本月</button><button class="mini" data-pre="lastM">上月</button><button class="mini" data-pre="half">近半年</button><button class="mini danger" id="rClear">清除</button><button class="mini" id="rXls">匯出明細 Excel</button><button class="mini" id="rXlsB">匯出帳單 Excel</button><button class="mini" id="rImpBtn" hidden>匯入舊資料</button><span id="xlsMsg" style="font-size:13px;color:var(--mute);align-self:center"></span></div>
   <div class="rep-h">
     <div class="range"><div><label class="f" for="rFrom">從</label><input type="date" id="rFrom"></div><span>～</span><div><label class="f" for="rTo">到</label><input type="date" id="rTo"></div></div>
     <div><label class="f" for="rCust">客戶</label><div class="sg"><input id="rCust" placeholder="輸入客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div></div>
@@ -438,22 +438,26 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-pre]");if(
 $("rClear").onclick=()=>{$("rFrom").value="";$("rTo").value="";$("rCust").value="";watchRep()};
 function monTxt(a,b){const[y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);
   return y1===y2&&m1===m2?m1+"月":y1===y2?m1+"-"+m2+"月":y1+"年"+m1+"月-"+y2+"年"+m2+"月"}
-$("rXls").onclick=async()=>{
+const exportXls=async bill=>{
   const a=$("rFrom").value,b=$("rTo").value,m=$("xlsMsg");
   if(!a||!b){m.textContent="請先選日期區間";return}
   if(!dl){m.textContent="這個畫面不能下載檔案";return}
   const fc=$("rCust").value.trim(),list=byTime(repOrders.filter(o=>!fc||o.customer.includes(fc)));
   if(!list.length){m.textContent="這段期間沒有單可以匯出";return}
   const q=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const rows=[["日期","星期","客戶","追加","品項","數量","單價","金額"]];
+  const isAdd2=o=>repOrders.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
+  const grand=list.reduce((s,o)=>s+o.total,0);let rows;
+  if(bill){rows=[["日期","星期","客戶","追加","金額"]];list.forEach(o=>rows.push([o.date,wk(o.date),o.customer,isAdd2(o),o.total]));rows.push([],["","","","總金額",grand])}
+  else{rows=[["日期","星期","客戶","追加","品項","數量","單價","金額"]];
   list.forEach(o=>{const add=repOrders.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
     o.items.forEach((i,k)=>rows.push([k?"":o.date,k?"":wk(o.date),k?"":o.customer,k?"":add,i.name+(i.up?"（漲價）":""),i.qty,i.price,i.amt]));
     rows.push(["","","","","","","合計",o.total])});
-  rows.push([],["","","","","","","總金額",list.reduce((s,o)=>s+o.total,0)]);
+  rows.push([],["","","","","","","總金額",grand])}
   const csv="\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n");
-  try{await dl.save({filename:`${fc?fc.replace(/[\\/:*?"<>|]/g,""):"全部客戶"} ${monTxt(a,b)}.csv`,data:new Blob([csv],{type:"text/csv"})});m.textContent="已下載，用 Excel 打開就可以"}
+  try{await dl.save({filename:`${fc?fc.replace(/[\\/:*?"<>|]/g,""):"全部客戶"} ${monTxt(a,b)}${bill?" 帳單":" 明細"}.csv`,data:new Blob([csv],{type:"text/csv"})});m.textContent="已下載，用 Excel 打開就可以"}
   catch(e){m.textContent="沒有下載成功，請再按一次"}
 };
+$("rXls").onclick=()=>exportXls(false);$("rXlsB").onclick=()=>exportXls(true);
 $("rImpBtn").onclick=()=>{$("imp").hidden=false;$("impTxt").focus()};
 $("impX").onclick=()=>{$("imp").hidden=true};
 $("impDel").onclick=async()=>{const b=$("impDel"),m=$("impMsg");
