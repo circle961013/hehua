@@ -593,10 +593,19 @@ $("pvPrint").onclick=()=>{try{window.print()}catch(e){}};
 $("pvPass").onclick=()=>passPrint($("pvBody").innerHTML);
 const PASS_CSS="body{margin:0;font:26px sans-serif}h1{font-size:32px;text-align:center;margin:0}p{margin:4px 0}.meta *{display:block}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #000;padding:3px;text-align:left}td+td,th+th,td[colspan]{text-align:right}.box{border:2px solid #000}.grand{text-align:right;font-weight:700}";
 function passPrint(body){
-  const html="<html><head><meta charset='utf-8'><style>"+PASS_CSS+"</style></head><body>"+body.replace(/\s+/g," ").replace(/> </g,"><").replace(/ class="(n|n b|d|b)"/g,"")+"</body></html>";
-  let u="starpassprnt://v1/print/nopreview?size=3&html="+encodeURIComponent(html);
-  u+="&back="+encodeURIComponent(location.href.split("#")[0]+"#order");
-  location.href=u;
+  // PassPRNT fails on <style>; use plain HTML attributes only
+  const d=document.createElement("div");d.innerHTML=body;
+  d.querySelectorAll(".box").forEach(e=>e.replaceWith("【"+e.textContent+"】"));
+  d.querySelectorAll(".meta").forEach(e=>{e.replaceWith(...[...e.children].flatMap((c,k)=>k?[document.createElement("br"),c]:[c]))});
+  d.querySelectorAll("h1").forEach(e=>e.setAttribute("align","center"));
+  d.querySelectorAll("table").forEach(e=>{e.setAttribute("width","100%");e.setAttribute("cellpadding","3");e.setAttribute("cellspacing","0")});
+  d.querySelectorAll("tr").forEach(r=>[...r.children].forEach((c,k)=>{if(k||c.colSpan>1)c.setAttribute("align","right");else c.setAttribute("align","left")}));
+  d.querySelectorAll("tfoot td").forEach(c=>{c.innerHTML="<b>"+c.innerHTML+"</b>"});
+  d.querySelectorAll(".grand").forEach(e=>e.setAttribute("align","right"));
+  d.querySelectorAll("[class]").forEach(e=>e.removeAttribute("class"));
+  d.querySelectorAll("table").forEach(e=>{e.insertAdjacentHTML("afterend","<hr>")});
+  const html=("<font size=5>"+d.innerHTML+"</font>").replace(/\s+/g," ").replace(/> </g,"><");
+  location.href="starpassprnt://v1/print/nopreview?size=3&html="+encodeURIComponent(html)+"&back="+encodeURIComponent(location.href.split("#")[0]+"#order");
 }
 function orderBody(o){
   return `<h1>禾華食品　出貨單</h1><p class="meta"><b>客戶：${esc(o.customer)}</b><span>日期：${esc(o.date.replace(/-/g,"/"))}（${wk(o.date)}）${isAdd(o,[...dayOrders,...repOrders])?" <span class='box'>追加</span>":""}</span></p>
