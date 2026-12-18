@@ -596,7 +596,9 @@ function passPrint(body){
   // PassPRNT breaks on a "%" character in the html, so never send one (no width:100%)
   const css=PASS_CSS.replace("table{width:100%;","table{width:100vw;font-size:26px;");
   const html=("<style>"+css+"</style>"+body.replace(/\s+/g," ").replace(/> </g,"><").replace(/ class="(n|n b|d|b)"/g,"")).replace(/%/g,"％");
-  location.href="starpassprnt://v1/print/nopreview?size=3&html="+encodeURIComponent(html)+"&back="+encodeURIComponent(location.href.split("#")[0]+"#order");
+  const u="starpassprnt://v1/print/nopreview?size=3&html="+encodeURIComponent(html)+"&back="+encodeURIComponent(location.href.split("#")[0]+"#order");
+  try{$("pvNote").textContent="已傳給出單機（版本 1218c，長度 "+u.length+"）"}catch(e){}
+  location.href=u;
 }
 function orderBody(o){
   return `<h1>禾華食品　出貨單</h1><p class="meta"><b>客戶：${esc(o.customer)}</b><span>日期：${esc(o.date.replace(/-/g,"/"))}（${wk(o.date)}）${isAdd(o,[...dayOrders,...repOrders])?" <span class='box'>追加</span>":""}</span></p>
