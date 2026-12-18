@@ -602,7 +602,7 @@ function passPrint(body){
     t.querySelectorAll("tfoot tr").forEach(r=>{const c=[...r.children];h+=`<tr class=t><td>${c[0].innerHTML}</td><td>${c[c.length-1].innerHTML}</td></tr>`});
     t.innerHTML=h});
   const base=location.href.split("#")[0].replace(/[^/]*$/,"");
-  d.querySelectorAll("h1").forEach(e=>{e.outerHTML=`<center><img src=${base}l.png width=170></center><h1>${e.textContent.replace(/^禾華食品\s*/,"")}</h1>`});
+  d.querySelectorAll("h1").forEach(e=>{e.outerHTML=`<center><img src=${base}l.png width=110></center><h1>${e.textContent.replace(/^禾華食品\s*/,"")}</h1>`});
   d.insertAdjacentHTML("beforeend",`<br><img src=${base}f.png width=360>`);
   const html=("<style>"+PCSS+"</style>"+d.innerHTML.replace(/\s+/g," ").replace(/> </g,"><").replace(/ class="(n|n b|d|b|day)"/g,"").replace(/class="(\w+)"/g,"class=$1")).replace(/%/g,"％");
   const u="starpassprnt://v1/print/nopreview?size=3&html="+encodeURIComponent(html)+"&back="+encodeURIComponent(location.href.split("#")[0]+"#order");
