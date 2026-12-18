@@ -595,7 +595,7 @@ const PASS_CSS="body{margin:0;font:26px sans-serif}h1{font-size:32px;text-align:
 function passPrint(body){
   const html="<html><head><meta charset='utf-8'><style>"+PASS_CSS+"</style></head><body>"+body.replace(/\s+/g," ").replace(/> </g,"><").replace(/ class="(n|n b|d|b)"/g,"")+"</body></html>";
   let u="starpassprnt://v1/print/nopreview?size=3&html="+encodeURIComponent(html);
-  if(!navigator.standalone)u+="&back="+encodeURIComponent(location.href.split("#")[0]+"#order");
+  u+="&back="+encodeURIComponent(location.href.split("#")[0]+"#order");
   location.href=u;
 }
 function orderBody(o){
