@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>出單機測試</title>
 <style>body{font:20px -apple-system,sans-serif;padding:20px;background:#fff}button{display:block;width:100%;font-size:22px;padding:16px;margin:12px 0;border-radius:12px;border:2px solid #b33;background:#fff}small{color:#666;display:block;margin-top:-6px}</style></head><body>
-<h2>出單機測試</h2><p>請從 1 到 8 依序按，每按一個看有沒有印出來，跟我說哪幾號有印。</p>
+<h2>出單機測試</h2><p>請按 9 和 10 依序按，每按一個看有沒有印出來，跟我說哪幾號有印。</p>
 <div id="b"></div>
 <script>
 const back="&back="+encodeURIComponent(location.href.split("#")[0]);
@@ -14,7 +14,9 @@ const T=[
  ["5. 同 4，用 html 包起來但不加 meta","<html><head><style>"+CSS+"</style></head><body>"+body+"</body></html>"],
  ["6. 同 3，加一點點樣式","<style>body{font-size:26px}</style>"+body],
  ["7. 同 3，品項多一點（比較長）",body.replace("</tbody>",'<tr><td>中胸</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>去皮丁</td><td>6斤</td><td>$95</td><td>$570</td></tr><tr><td>里肌肉</td><td>3斤</td><td>$110</td><td>$330</td></tr><tr><td>骨腿</td><td>4斤</td><td>$90</td><td>$360</td></tr><tr><td>雞翅</td><td>2斤</td><td>$70</td><td>$140</td></tr></tbody>')],
- ["8. 同 3，表格字放大（不用樣式）",body.replace("<table>","<table width=100% style=font-size:26px>")]
+ ["8. 同 3，表格字放大（不用樣式）",body.replace("<table>","<table width=100% style=font-size:26px>")],
+ ["9. 很長的單（8 個品項）",body.replace("</tbody>",'<tr><td>品項1號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項2號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項3號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項4號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項5號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項6號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項7號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項8號</td><td>8斤</td><td>$80</td><td>$640</td></tr></tbody>')],
+ ["10. 非常長的單（16 個品項）",body.replace("</tbody>",'<tr><td>品項1號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項2號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項3號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項4號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項5號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項6號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項7號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項8號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項1號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項2號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項3號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項4號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項5號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項6號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項7號</td><td>8斤</td><td>$80</td><td>$640</td></tr><tr><td>品項8號</td><td>8斤</td><td>$80</td><td>$640</td></tr></tbody>')]
 ];
 T.forEach(([n,h])=>{const u="starpassprnt://v1/print/nopreview?size=3&html="+encodeURIComponent(h)+back;
  const b=document.createElement("button");b.textContent=n;b.onclick=()=>{location.href=u};
