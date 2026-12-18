@@ -647,6 +647,7 @@ function start(){watchDay();watchRep();checkSave()}
 firebase.initializeApp({apiKey:"AIzaSyBV7mfNOanTmAo6I3mcbONy_b0QSX7CKEg",authDomain:"hehua-6d6fc.firebaseapp.com",projectId:"hehua-6d6fc",storageBucket:"hehua-6d6fc.firebasestorage.app",messagingSenderId:"214248484559",appId:"1:214248484559:web:cd868f3a3effdb32d811ba"});
 const auth=firebase.auth();
 db=firebase.firestore();
+try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
 db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 function login(){
   const p=new firebase.auth.GoogleAuthProvider();$("gateMsg").textContent="";
