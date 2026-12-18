@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>出單機測試</title>
+<style>body{font:20px -apple-system,sans-serif;padding:20px;background:#fff}button{display:block;width:100%;font-size:22px;padding:16px;margin:12px 0;border-radius:12px;border:2px solid #b33;background:#fff}small{color:#666;display:block;margin-top:-6px}</style></head><body>
+<h2>出單機測試</h2><p>請從 1 到 5 依序按，每按一個看有沒有印出來，跟我說哪幾號有印。</p>
+<div id="b"></div>
+<script>
+const back="&back="+encodeURIComponent(location.href.split("#")[0]);
+const CSS="body{margin:0;font:26px sans-serif}h1{font-size:32px;text-align:center;margin:0}p{margin:4px 0}.meta *{display:block}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #000;padding:3px;text-align:left}td+td,th+th,td[colspan]{text-align:right}.box{border:2px solid #000}.grand{text-align:right;font-weight:700}";
+const body='<h1>禾華食品　出貨單</h1><p class="meta"><b>客戶：測試</b><span>日期：2026/12/18（五）</span></p><table><thead><tr><th>品項</th><th>數量</th><th>單價</th><th>金額</th></tr></thead><tbody><tr><td>大胸</td><td>10斤</td><td>$88</td><td>$880</td></tr><tr><td>雞軟骨</td><td>5斤</td><td>$120</td><td>$600</td></tr></tbody><tfoot><tr><td colspan="3">總金額</td><td>$1,480</td></tr></tfoot></table>';
+const T=[
+ ["1. 英文","<h1>TEST 1</h1>"],
+ ["2. 中文","<h1>禾華食品 測試二</h1>"],
+ ["3. 中文＋表格（不加樣式）",body],
+ ["4. 中文＋表格＋樣式","<html><head><meta charset='utf-8'><style>"+CSS+"</style></head><body>"+body+"</body></html>"],
+ ["5. 同 4，用 html 包起來但不加 meta","<html><head><style>"+CSS+"</style></head><body>"+body+"</body></html>"]
+];
+T.forEach(([n,h])=>{const u="starpassprnt://v1/print/nopreview?size=3&html="+encodeURIComponent(h)+back;
+ const b=document.createElement("button");b.textContent=n;b.onclick=()=>{location.href=u};
+ const s=document.createElement("small");s.textContent="長度 "+u.length;
+ document.getElementById("b").append(b,s)});
+</script></body></html>
