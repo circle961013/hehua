@@ -601,6 +601,9 @@ function passPrint(body){
       h+=`<tr class=i><td colspan=2>${c[0]}</td></tr><tr class=s><td>${c[1]}×${c[2]}</td><td>${c[3]}</td></tr>`});
     t.querySelectorAll("tfoot tr").forEach(r=>{const c=[...r.children];h+=`<tr class=t><td>${c[0].innerHTML}</td><td>${c[c.length-1].innerHTML}</td></tr>`});
     t.innerHTML=h});
+  const base=location.href.split("#")[0].replace(/[^/]*$/,"");
+  d.querySelectorAll("h1").forEach(e=>{e.outerHTML=`<center><img src=${base}l.png width=170></center><h1>${e.textContent.replace(/^禾華食品\s*/,"")}</h1>`});
+  d.insertAdjacentHTML("beforeend",`<br><img src=${base}f.png width=360>`);
   const html=("<style>"+PCSS+"</style>"+d.innerHTML.replace(/\s+/g," ").replace(/> </g,"><").replace(/ class="(n|n b|d|b|day)"/g,"").replace(/class="(\w+)"/g,"class=$1")).replace(/%/g,"％");
   const u="starpassprnt://v1/print/nopreview?size=3&html="+encodeURIComponent(html)+"&back="+encodeURIComponent(location.href.split("#")[0]+"#order");
   try{$("pvNote").textContent="已傳給出單機"}catch(e){}
