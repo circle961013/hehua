@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/18 21:14 更新</div>
+  <div class="ver" id="ver">網頁版本：12/18 21:17 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -601,6 +601,7 @@ function passPrint(body){
   d.querySelectorAll("table").forEach(t=>{const hr=t.querySelector("thead tr");if(!hr||hr.children.length!==4)return;
     let h="";t.querySelectorAll("tbody tr").forEach(r=>{const c=[...r.children].map(x=>x.innerHTML.trim());
       h+=`<tr class=i><td colspan=2>${c[0]}</td></tr><tr class=s><td>${c[1]}×${c[2]}</td><td>${c[3]}</td></tr>`});
+    h+=`<tr class=i><td colspan=2>共 ${t.querySelectorAll("tbody tr").length} 個品項</td></tr>`;
     t.querySelectorAll("tfoot tr").forEach(r=>{const c=[...r.children];h+=`<tr class=t><td>${c[0].innerHTML}</td><td>${c[c.length-1].innerHTML}</td></tr>`});
     t.innerHTML=h});
   const base=location.href.split("#")[0].replace(/[^/]*$/,"");
