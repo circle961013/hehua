@@ -44,6 +44,7 @@ button{cursor:pointer;min-height:44px;border-radius:10px;border:1.5px solid var(
 header{padding:22px 0 10px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px}
 header h1{font-size:clamp(30px,6vw,44px);font-weight:900;letter-spacing:.02em}
 header p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.ver{font-size:12px;color:var(--mute);margin-top:4px}
 .status{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
 .dot.ok{background:#1f9d55}.dot.warn{background:var(--red)}
@@ -56,6 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
+  <div class="ver" id="ver">網頁版本：12/18 18:27 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
