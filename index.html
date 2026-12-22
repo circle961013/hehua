@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/22 13:04 更新</div>
+  <div class="ver" id="ver">網頁版本：12/22 20:56 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -365,16 +365,11 @@ let keepCust="";
 $("oCust").addEventListener("input",()=>{keepCust="";drawDay()});
 $("oCust").addEventListener("change",async()=>{
   const c=$("oCust").value.trim();if(!c)return;
-  if(!lines.length&&!editing){
-    let last=(meta.last||{})[c];
-    if(!last){const pool=[...dayOrders,...repOrders].filter(o=>o.customer===c);
-      if(db){try{const q=await db.collection("orders").where("customer","==",c).get();q.docs.forEach(d=>pool.push(d.data()))}catch(e){}}
-      else pool.push(...Object.values(lsGet().orders).filter(o=>o.customer===c));
-      const o=pool.sort((a,b)=>b.ts-a.ts)[0];if(o)last=o.items}
-    if(last&&last.length&&!lines.length&&$("oCust").value.trim()===c){
-      lines=last.map(i=>({name:i.name,custom:!CATS.some(k=>k[1].includes(i.name)),note:"",qty:String(i.qty),unit:i.unit||"",price:String(i.price)}));
-      drawLines();msg("已帶入 "+c+" 上一次的品項，改數量和單價就好");return}
-  }
+  // no auto-filled items; only remember this customer's last price per item (used when a chip is picked)
+  if(!meta.prices[c]){const pool=[...dayOrders,...repOrders].filter(o=>o.customer===c);
+    if(db){try{const q=await db.collection("orders").where("customer","==",c).get();q.docs.forEach(d=>pool.push(d.data()))}catch(e){}}
+    const pr={};pool.sort((a,b)=>a.ts-b.ts).forEach(o=>(o.items||[]).forEach(i=>pr[i.name]={price:i.price,unit:i.unit}));
+    if(Object.keys(pr).length&&!meta.prices[c])meta.prices[c]=pr}
   const p=meta.prices[c]||{};lines.forEach(l=>{if(p[l.name]&&l.price==="")l.price=p[l.name].price});drawLines()});
 function allCusts(){const rm=new Set(meta.removed||[]);return [...new Set([...CUSTOMERS,...meta.custs,...dayOrders.map(o=>o.customer),...repOrders.map(o=>o.customer)])].filter(n=>!rm.has(n)).sort((a,b)=>a.localeCompare(b,"zh-TW"))}
 function drawCusts(){
