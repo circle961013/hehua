@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/24 12:31 更新</div>
+  <div class="ver" id="ver">網頁版本：12/24 12:34 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -614,7 +614,7 @@ function passPrint(body){
     t.innerHTML=h});
   d.querySelectorAll(".meta>span").forEach(e=>{e.innerHTML=e.innerHTML.replace("（","(").replace("）",")")});
   const base=location.href.split("#")[0].replace(/[^/]*$/,"");
-  d.querySelectorAll("h1").forEach(e=>{e.outerHTML=`<center><img src=${base}l.png width=110 height=100></center><h1>${e.textContent.replace(/^禾華食品\s*/,"")}</h1>`});
+  d.querySelectorAll("h1").forEach(e=>{e.outerHTML=`<center><img src=${base}l.png width=80 height=73></center><h1>${e.textContent.replace(/^禾華食品\s*/,"")}</h1>`});
   // explicit sizes: PassPRNT measures the page before images load, so nothing may depend on loading
   const rows=d.querySelectorAll("tr").length,est=100+45+75+rows*44+20,br=Math.max(0,Math.round((400-est)/32));
   d.innerHTML+="<br>".repeat(br)+`<p class=f>地址：新北市蘆洲區復興路410巷11號<br>（大台北果菜市場攤位521號）<br>市場電話：2847-4454<br>行動：0937-933-675、0989-617-350</p><table class=q><tr><td><img src=${base}qr.png width=110 height=110></td><td>加入LINE官方帳號<br>@611pmqmf<br>線上預約叫貨・詢價</td></tr></table>`;
