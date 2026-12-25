@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/25 14:27 更新</div>
+  <div class="ver" id="ver">網頁版本：12/25 14:29 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -341,6 +341,9 @@ $("lines").addEventListener("input",e=>{
   if(c==="nm")l.name=e.target.value;if(c==="nt")l.note=e.target.value;if(c==="q")l.qty=e.target.value;if(c==="u")l.unit=e.target.value;if(c==="p")l.price=e.target.value;
   tr.querySelector(".c-amt").textContent=money(amt(l));updTotal();
 });
+$("lines").addEventListener("change",e=>{if(e.target.className!=="nm")return;
+  const l=lines[+e.target.closest("tr").dataset.i],nm=l.name.trim(),pr=(meta.prices[$("oCust").value.trim()]||{})[nm];
+  if(nm&&pr&&(l.price===""||l.price==null)){l.price=String(pr.price);if(pr.unit&&!l.unit)l.unit=pr.unit;drawLines()}});
 $("lines").addEventListener("click",e=>{if(e.target.closest(".x")){lines.splice(+e.target.closest("tr").dataset.i,1);drawLines()}});
 function updTotal(){$("oTotal").textContent=money(lines.reduce((s,l)=>s+amt(l),0));$("oSave").textContent=editing?"儲存修改":"儲存這張單";checkSave()}
 function checkSave(){$("oSave").disabled=mode!=="db"||!lines.length}
