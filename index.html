@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/25 14:29 更新</div>
+  <div class="ver" id="ver">網頁版本：12/26 19:27 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -77,10 +77,12 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 .sg-list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--soft);border-radius:0;min-height:46px;padding:8px 14px;font-weight:700;font-size:17px;background:none}
 .sg-list button:hover,.sg-list button.hl{background:var(--peach)}
 .sgi{position:relative;overflow:hidden;border-bottom:1px solid var(--soft)}
-.sg-list .sgn{border-bottom:0;padding-right:120px}
+.sg-list .sgn{border-bottom:0;padding-right:230px}
 .sgi.open .sgn{background:var(--peach)}
 .sg-list .sgd{position:absolute;right:0;top:0;bottom:0;width:108px;font-size:15px;border:0;border-radius:0;background:var(--red);color:#fff;text-align:center;padding:0;min-height:0;transform:translateX(100%);transition:transform .2s}
-.sgi.open .sgd{transform:none}
+.sgi.open .sgd,.sgi.open .sgr{transform:none}
+.sg-list .sgr{position:absolute;right:108px;top:0;bottom:0;width:108px;font-size:15px;border:0;border-radius:0;background:#555;color:#fff;text-align:center;padding:0;min-height:0;transform:translateX(216px);transition:transform .2s}
+.sg-list .sgr:hover{background:#555}
 .sg-list .sgd:hover{background:var(--red)}
 .cat{margin-bottom:12px}
 .cat h3{font-size:14px;font-weight:900;margin-bottom:6px;display:flex;gap:8px;align-items:center}
@@ -634,11 +636,27 @@ function orderBody(o){
 addEventListener("keydown",e=>{if(e.key==="Escape")$("pv").hidden=true});
 
 /* ---------- 客戶名單（自己畫，電腦版也能顯示） ---------- */
+async function renameCust(old){
+  const nn=(prompt("把「"+old+"」改成什麼名字？",old)||"").trim();if(!nn||nn===old)return;
+  if(allCusts().includes(nn)&&!confirm("已經有「"+nn+"」這位客戶了，要把「"+old+"」的單全部併到「"+nn+"」嗎？"))return;
+  if(mode!=="db"){msg("請先登入");return}
+  msg("改名中…");
+  try{const q=await db.collection("orders").where("customer","==",old).get();
+    const P=meta.prices||{},L=meta.last||{};
+    P[nn]=Object.assign({},P[old]||{},P[nn]||{});delete P[old];if(L[old]){L[nn]=L[nn]||L[old];delete L[old]}
+    meta.custs=[...new Set((meta.custs||[]).map(x=>x===old?nn:x).concat([nn]))];meta.removed=(meta.removed||[]).filter(x=>x!==nn);
+    const docs=q.docs;for(let i=0;i<docs.length||i===0;i+=400){const bt=db.batch();
+      docs.slice(i,i+400).forEach(d=>bt.set(db.collection("orders").doc(d.id),{...d.data(),customer:nn}));
+      if(i===0)bt.set(db.doc("meta/book"),meta);await bt.commit()}
+    if($("oCust").value.trim()===old)$("oCust").value=nn;if($("rCust").value.trim()===old)$("rCust").value=nn;
+    drawCusts();msg("已把「"+old+"」改成「"+nn+"」，"+docs.length+" 張單一起改好了")}
+  catch(e){msg("改名失敗，請再試一次")}
+}
 function attachSuggest(inp){
   const box=inp.parentNode.querySelector(".sg-list");let hl=-1,sx=0,sy=0,row=null,swiped=false,swT=0;
   const show=()=>{const v=inp.value.trim(),all=allCusts(),m=(v?all.filter(n=>n.includes(v)&&n!==v):all).slice(0,60);
     hl=-1;if(!m.length){box.hidden=true;return}
-    box.innerHTML=m.map(n=>`<div class="sgi"><button type="button" class="sgn" data-n="${esc(n)}">${esc(n)}</button><button type="button" class="sgd" data-dc="${esc(n)}">刪除</button></div>`).join("");box.hidden=false};
+    box.innerHTML=m.map(n=>`<div class="sgi"><button type="button" class="sgn" data-n="${esc(n)}">${esc(n)}</button><button type="button" class="sgr" data-rn="${esc(n)}">改名</button><button type="button" class="sgd" data-dc="${esc(n)}">刪除</button></div>`).join("");box.hidden=false};
   const pick=n=>{inp.value=n;box.hidden=true;inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}))};
   inp.addEventListener("focus",show);inp.addEventListener("input",()=>{if(document.activeElement===inp)show()});
   inp.addEventListener("blur",()=>setTimeout(()=>box.hidden=true,150));
@@ -647,6 +665,8 @@ function attachSuggest(inp){
   box.addEventListener("touchmove",e=>{if(!row)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
     if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;swT=Date.now();box.querySelectorAll(".sgi.open").forEach(r=>{if(r!==row)r.classList.remove("open")});row.classList.toggle("open",dx<0)}},{passive:true});
   box.addEventListener("click",async e=>{
+    const rn=e.target.closest("[data-rn]");
+    if(rn){if(Date.now()-swT<600)return;await renameCust(rn.dataset.rn);return}
     const d=e.target.closest("[data-dc]");
     if(d&&Date.now()-swT<600)return;
     if(d&&!d.dataset.sure){d.dataset.sure=1;d.textContent="確定刪除？";setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent="刪除"}},3000);return}
