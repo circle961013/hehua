@@ -630,7 +630,7 @@ function passPrint(body){
 }
 function orderBody(o){
   return `<h1>禾華食品　出貨單</h1><p class="meta"><b>客戶：${esc(o.customer)}</b><span>日期：${esc(o.date.replace(/-/g,"/"))}（${wk(o.date)}）${isAdd(o,[...dayOrders,...repOrders])?" <span class='box'>追加</span>":""}</span></p>
-<table><thead><tr><th>品項</th><th class="n">數量</th><th class="n">單價</th><th class="n">金額</th></tr></thead><tbody>${o.items.map(i=>`<tr><td>${esc(i.name)}${i.up?" <span class='box'>漲價</span>":""}${i.note?"（"+esc(i.note)+"）":""}</td><td class="n">${i.qty}${esc(i.unit)}</td><td class="n">${money(i.price)}</td><td class="n">${money(i.amt)}</td></tr>`).join("")}</tbody>
+<table><thead><tr><th>品項</th><th class="n">數量</th><th class="n">單價</th><th class="n">金額</th></tr></thead><tbody>${o.items.map(i=>`<tr><td>${esc(i.name)}${i.up?" <span class='box'>漲價</span>":""}${i.note?"（"+esc(i.note)+"）":""}</td><td class="n">${i.qty}</td><td class="n">${money(i.price)}</td><td class="n">${money(i.amt)}</td></tr>`).join("")}</tbody>
 <tfoot><tr><td colspan="3" class="n">總金額</td><td class="n b">${money(o.total)}</td></tr></tfoot></table>`;
 }
 addEventListener("keydown",e=>{if(e.key==="Escape")$("pv").hidden=true});
