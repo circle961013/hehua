@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 11:47 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 12:05 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -265,6 +265,8 @@ body.padopen{padding-bottom:340px}
     <div><label class="f" for="cDate">收款日期 <b id="cWk" style="color:var(--ink);font-size:15px"></b></label><input type="date" id="cDate"></div>
     <div><label class="f">收款人員</label><div class="who" id="cWho"></div></div>
   </div>
+  <div class="mform" style="grid-template-columns:minmax(0,1fr) auto"><div><label class="f" for="cAddC">忘記勾現金收款的客戶，在這裡補加</label><div class="sg"><input id="cAddC" placeholder="輸入客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div></div><button id="cAddB">加入</button></div>
+  <p id="cAddMsg" style="font-size:14px;color:var(--mute);min-height:18px;margin-bottom:6px"></p>
   <h2 style="font-size:18px;margin-bottom:8px">勾選這一趟收到錢的廠商</h2>
   <div id="cList"></div>
   <div class="trip-bar"><div><span id="cSelTxt" style="font-size:14px;opacity:.8">這趟還沒勾選</span><br><b id="cSelAmt">$0</b></div><button id="cSave" disabled>出貨收款</button></div>
@@ -794,7 +796,7 @@ function attachSuggest(inp){
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();hl=(hl+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle("hl",i===hl));bs[hl].scrollIntoView({block:"nearest"})}
     else if(e.key==="Enter"){e.preventDefault();pick((bs[hl]||bs[0]).dataset.n)}else if(e.key==="Escape")box.hidden=true});
 }
-attachSuggest($("oCust"));attachSuggest($("rCust"));attachSuggest($("mCust"));
+attachSuggest($("oCust"));attachSuggest($("rCust"));attachSuggest($("mCust"));attachSuggest($("cAddC"));
 
 /* ---------- 分頁 ---------- */
 function route(){const r=location.hash==="#report",cl=location.hash==="#collect",mo=location.hash==="#monthly";$("vCollect").hidden=!cl;$("tCollect").className=cl?"on":"";$("vMonth").hidden=!mo;$("tMonth").className=mo?"on":"";if(mo){watchMon();$("vOrder").hidden=$("vOrderList").hidden=$("vReport").hidden=$("vClose").hidden=true;$("tOrder").className=$("tReport").className="";return}if(cl){watchCol();$("vOrder").hidden=$("vOrderList").hidden=$("vReport").hidden=$("vClose").hidden=true;$("tOrder").className=$("tReport").className="";return}if(r){const c=$("oCust").value.trim();if(c){$("rCust").value=c;drawRep()}}$("vOrder").hidden=r;$("vOrderList").hidden=r||!($("oCust").value.trim()||keepCust);$("vReport").hidden=!r;$("vClose").hidden=r;$("tOrder").className=r?"":"on";$("tReport").className=r?"on":""}
@@ -825,6 +827,12 @@ function drawCol(){const d=cDay||today();$("cWk").textContent="（星期"+wk(d)+
 $("cTrips").addEventListener("change",async e=>{const t=e.target.dataset.fin;if(!t)return;const on=e.target.checked,bt=db.batch();
   cPay.filter(p=>p.trip===t).forEach(p=>bt.set(db.collection("collects").doc(p.id),{fin:on},{merge:true}));
   try{await bt.commit()}catch(err){$("cMsg").textContent="儲存失敗，請再試一次";e.target.checked=!on}});
+$("cAddB").onclick=async()=>{const c=$("cAddC").value.trim();if(!c)return;if(mode!=="db"){$("cAddMsg").textContent="請先登入";return}
+  if((meta.cashCusts||[]).includes(c)){$("cAddMsg").textContent=c+" 已經是現金收款";$("cAddC").value="";return}
+  meta.cashCusts=[...(meta.cashCusts||[]),c];drawCol();$("cAddC").value="";
+  const n=cOrd.filter(o=>o.customer===c).length;$("cAddMsg").textContent=n?`已加入 ${c}，以後都會出現在每日收款`:`已加入 ${c}，但這天他沒有出貨單`;
+  try{await db.doc("meta/book").set(meta)}catch(e){$("cAddMsg").textContent="儲存失敗，請再試一次"}};
+$("cAddC").addEventListener("keydown",e=>{if(e.key==="Enter")$("cAddB").click()});
 $("cList").addEventListener("change",e=>{const c=e.target.dataset.c;if(!c)return;e.target.checked?cSel.add(c):cSel.delete(c);drawCol()});
 $("cList").addEventListener("click",async e=>{const b=e.target.closest("[data-un]");if(!b)return;e.preventDefault();
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent="確定取消？";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="取消"}},3000);return}
