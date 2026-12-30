@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 09:36 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 09:41 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -164,6 +164,12 @@ body.padopen{padding-bottom:340px}
 .day{margin-top:26px}
 .day h2{font-size:20px;font-weight:900;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .day h2 span{color:var(--mute);font-size:15px;font-weight:700}
+.bal{background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.bal[hidden]{display:none}.bal-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.bal-h span{font-size:14px;opacity:.8;margin-right:10px}.bal-h b{font-size:26px}.bal p{font-size:13px;opacity:.8;margin-top:4px}
+.bal .mini{background:var(--bg);color:var(--ink)}
+.pay{display:flex;justify-content:space-between;align-items:center;font-size:14px;border-top:1px solid rgba(255,255,255,.2);padding:6px 0;gap:8px}
+.pay .mini{min-height:30px;padding:2px 10px;font-size:13px}
 .ord{background:var(--card);border:1.5px solid var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:8px}
 .ord-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .ord-top b{font-size:17px}
@@ -175,6 +181,7 @@ body.padopen{padding-bottom:340px}
 </style>
 <section id="vClose" class="day"><button id="closeBtn" style="width:100%">關店：今天的單全部匯出 Excel</button><p id="closeMsg" style="font-size:14px;color:var(--mute);margin-top:6px">把這天所有客戶的單下載成一個檔案備份，也會檢查是不是都上傳到雲端了。</p></section>
 <section id="vOrderList" class="day">
+  <div class="bal" id="bal" hidden><div class="bal-h"><div><span id="balLbl">累積未付</span><b id="balAmt" class="num">$0</b></div><button class="mini" id="payBtn">沖銷（收款）</button></div><p id="balSub"></p><div id="payList"></div></div>
   <h2 id="dayTitle">今天的出貨</h2>
   <div id="dayList"></div>
 </section>
@@ -391,9 +398,29 @@ function byTime(list){return [...list].sort((a,b)=>a.date<b.date?-1:a.date>b.dat
 function orderCard(o,withEdit){
   return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center"><b class="num">${money(o.total)}</b><button class="mini" data-po="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}</ul></div>`;
 }
+let balC=null,balUn=[],balOrd=[],balPay=[];
+function watchBal(c){if(c===balC)return;balUn.forEach(f=>f());balUn=[];balC=c;balOrd=[];balPay=[];drawBal();if(!c||!db)return;
+  balUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{balOrd=s.docs.map(d=>d.data());drawBal()},()=>{}));
+  balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()}));drawBal()},()=>{}))}
+function drawBal(){const c=balC;$("bal").hidden=!c;if(!c)return;
+  const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0),due=A-B;
+  $("balLbl").textContent=c+" 累積未付";$("balAmt").textContent=money(due);
+  $("balSub").textContent=`出貨總額 ${money(A)}（${balOrd.length} 張）－ 已沖銷 ${money(B)}`;
+  const ps=[...balPay].sort((a,b)=>b.ts-a.ts).slice(0,5);
+  $("payList").innerHTML=ps.map(p=>`<div class="pay"><span>${p.date.replace(/-/g,"/")}（${wk(p.date)}）沖銷 <b>${money(p.amt)}</b>${p.note?"・"+esc(p.note):""}</span><button class="mini" data-dp="${esc(p.id)}">刪除</button></div>`).join("")+(balPay.length>5?`<p>只顯示最近 5 筆，共 ${balPay.length} 筆</p>`:"")}
+$("payBtn").onclick=async()=>{const c=balC;if(!c)return;if(mode!=="db"){msg("請先登入");return}
+  const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0);
+  const v=prompt(c+" 這次收了多少錢？（目前累積未付 "+money(A-B)+"）",String(Math.max(0,Math.round(A-B))));if(v===null)return;
+  const n=parseFloat(String(v).replace(/[$,，\s]/g,""));if(!(n>0)){msg("金額要大於 0");return}
+  const id="p"+Date.now()+Math.random().toString(36).slice(2,6),d=today();
+  try{await db.collection("pays").doc(id).set({customer:c,date:d,amt:n,ts:Date.now()});msg("已沖銷 "+c+" "+money(n))}catch(e){msg("沖銷失敗，請再試一次")}};
+$("payList").addEventListener("click",async e=>{const b=e.target.closest("[data-dp]");if(!b)return;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent="確定刪除？";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="刪除"}},3000);return}
+  try{await db.collection("pays").doc(b.dataset.dp).delete();msg("已刪除這筆沖銷")}catch(err){msg("刪除失敗，請再試一次")}});
 function drawDay(){
   const d=$("oDate").value||today(),c=$("oCust").value.trim()||keepCust,list=c?dayOrders.filter(o=>o.date===d&&o.customer===c).sort((a,b)=>b.ts-a.ts):[];
   $("vOrderList").hidden=!c||location.hash==="#report";
+  watchBal(c);
   $("dayList").innerHTML=list.length?list.map(o=>orderCard(o,true)).join(""):'<div class="empty">這位客戶這天還沒有出貨單</div>';
   $("dayTitle").innerHTML=`${esc(c)}　${d===today()?"今天":md(d)}（${wk(d)}）的出貨 <span id="dayTot"></span>`;
   const t=$("dayTot");if(t)t.textContent=list.length?`${list.length} 張・${money(list.reduce((s,o)=>s+o.total,0))}`:"";
