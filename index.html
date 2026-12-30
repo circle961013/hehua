@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 14:17 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 14:19 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -133,7 +133,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 .pred-l{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .pred-l button{display:flex;align-items:baseline;gap:6px;border:1.5px solid var(--soft);border-radius:999px;padding:2px 10px;background:var(--bg);min-height:0;text-align:left;line-height:1.4}
 .pred-l button b{font-size:14px}.pred-l button span{font-size:11px;white-space:nowrap;color:var(--mute);font-weight:500}
-.pred-l button.wk{border-color:var(--ink)}
+.pred-l button.wk{border-color:var(--ink)}.pred-l button.add{border-style:dashed}.pred-l i{font-style:normal;margin-left:8px;padding:0 6px;border:1px solid var(--soft);border-radius:6px;color:var(--ink)}
 </style>
 <section id="vOrder">
   <button type="button" class="ptab" id="ptab">今<br>天<br>可<br>能<br><small id="predC"></small></button><div class="pred" id="pred"><div class="pred-h"><div>今天可能還會叫貨<small id="predN"></small></div><button type="button" id="pClose">關閉 ✕</button></div><div class="pred-l" id="predL"></div></div>
@@ -775,7 +775,7 @@ async function renameCust(old){
   try{const q=await db.collection("orders").where("customer","==",old).get();
     const P=meta.prices||{},L=meta.last||{};
     P[nn]=Object.assign({},P[old]||{},P[nn]||{});delete P[old];if(L[old]){L[nn]=L[nn]||L[old];delete L[old]}
-    meta.custs=[...new Set((meta.custs||[]).map(x=>x===old?nn:x).concat([nn]))];meta.removed=(meta.removed||[]).filter(x=>x!==nn);if((meta.cashCusts||[]).includes(old))meta.cashCusts=[...new Set(meta.cashCusts.map(x=>x===old?nn:x))];if((meta.balCusts||[]).includes(old))meta.balCusts=[...new Set(meta.balCusts.map(x=>x===old?nn:x))];
+    meta.custs=[...new Set((meta.custs||[]).map(x=>x===old?nn:x).concat([nn]))];meta.removed=(meta.removed||[]).filter(x=>x!==nn);if((meta.cashCusts||[]).includes(old))meta.cashCusts=[...new Set(meta.cashCusts.map(x=>x===old?nn:x))];if((meta.predAdd||[]).includes(old))meta.predAdd=[...new Set(meta.predAdd.map(x=>x===old?nn:x))];if((meta.balCusts||[]).includes(old))meta.balCusts=[...new Set(meta.balCusts.map(x=>x===old?nn:x))];
     const docs=q.docs;for(let i=0;i<docs.length||i===0;i+=400){const bt=db.batch();
       docs.slice(i,i+400).forEach(d=>bt.set(db.collection("orders").doc(d.id),{...d.data(),customer:nn}));
       if(i===0)bt.set(db.doc("meta/book"),meta);await bt.commit()}
@@ -805,7 +805,7 @@ function attachSuggest(inp){
       d.closest(".sgi").remove();if(!box.querySelector(".sgi"))box.hidden=true;drawCusts();
       try{await db.doc("meta/book").set(meta)}catch(err){msg("刪除客戶失敗，請再試一次")}return}
     const ad=e.target.closest("[data-add]");
-    if(ad){const n=ad.dataset.add;meta.custs=[...new Set([...(meta.custs||[]),n])];meta.removed=(meta.removed||[]).filter(x=>x!==n);drawCusts();pick(n);
+    if(ad){const n=ad.dataset.add;meta.custs=[...new Set([...(meta.custs||[]),n])];meta.predAdd=[...new Set([...(meta.predAdd||[]),n])];meta.removed=(meta.removed||[]).filter(x=>x!==n);drawCusts();pick(n);
       try{await db.doc("meta/book").set(meta);msg("已新增客戶 "+n)}catch(err){msg("新增客戶失敗，請再試一次")}return}
     const b=e.target.closest("[data-n]");if(!b)return;
     if(swiped){swiped=false;return}
@@ -892,10 +892,13 @@ function drawPred(){const t=$("oDate").value||today(),T=new Date(t+"T00:00:00"),
     const mins=Object.values(first).map(ts=>{const x=new Date(ts);return x.getHours()*60+x.getMinutes()}).sort((a,b)=>a-b),med=mins[Math.floor(mins.length/2)];
     out.push({c,why,since,gap,med})});
   out.sort((a,b)=>a.med-b.med);
+  // customers keyed in by hand: always listed until the history can predict them
+  (meta.predAdd||[]).forEach(c=>{if(done.has(c)||rm.has(c)||out.some(x=>x.c===c))return;const n=new Set((by[c]||[]).filter(o=>o.date<t).map(o=>o.date)).size;if(n>=4)return;out.push({c,why:"add",n})});
   const hm=m=>Math.floor(m/60)+":"+String(m%60).padStart(2,"0");
   $("predC").textContent=out.length||"";$("predN").textContent=out.length?`${out.length} 家・照平常順序`:"目前沒有";
-  $("predL").innerHTML=out.map(x=>`<button type="button" class="${x.why}" data-pc="${esc(x.c)}"><b>${esc(x.c)}</b><span>${x.why==="wk"?"常在星期"+"日一二三四五六"[W]:"約"+Math.max(1,Math.round(x.gap))+"天一次・上次"+x.since+"天前"}・${hm(x.med)}</span></button>`).join("")}
-$("predL").onclick=e=>{const b=e.target.closest("[data-pc]");if(!b)return;const c=$("oCust");c.value=b.dataset.pc;c.dispatchEvent(new Event("input",{bubbles:true}));c.dispatchEvent(new Event("change",{bubbles:true}));$("pred").classList.remove("open");$("picker").scrollIntoView({behavior:"smooth",block:"start"})};
+  $("predL").innerHTML=out.map(x=>`<button type="button" class="${x.why}" data-pc="${esc(x.c)}"><b>${esc(x.c)}</b><span>${x.why==="add"?(x.n?"叫過"+x.n+"次":"新加的客戶")+"<i data-rm=\""+esc(x.c)+"\">✕</i>":x.why==="wk"?"常在星期"+"日一二三四五六"[W]:"約"+Math.max(1,Math.round(x.gap))+"天一次・上次"+x.since+"天前"}${x.why==="add"?"":"・"+hm(x.med)}</span></button>`).join("")}
+$("predL").onclick=async e=>{const r=e.target.closest("[data-rm]");if(r){const c=r.dataset.rm;meta.predAdd=(meta.predAdd||[]).filter(x=>x!==c);drawPred();try{await db.doc("meta/book").set(meta)}catch(err){}return}
+  const b=e.target.closest("[data-pc]");if(!b)return;const c=$("oCust");c.value=b.dataset.pc;c.dispatchEvent(new Event("input",{bubbles:true}));c.dispatchEvent(new Event("change",{bubbles:true}));$("pred").classList.remove("open");$("picker").scrollIntoView({behavior:"smooth",block:"start"})};
 $("ptab").onclick=()=>$("pred").classList.add("open");$("pClose").onclick=()=>$("pred").classList.remove("open");
 
 /* ---------- 每月收款 ---------- */
@@ -951,7 +954,7 @@ auth.onAuthStateChanged(u=>{
   $("gate").hidden=true;b.textContent="登出";b.onclick=()=>auth.signOut().then(()=>location.reload());
   mode="db";checkSave();
   if(started)return;started=true;start();
-  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[]};drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
+  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],predAdd:v.predAdd||[]};drawCusts();drawBal();drawPred();if(!$("vCollect").hidden)drawCol()}},()=>{});
 });
 }
 </script>
