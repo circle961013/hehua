@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 10:09 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 10:13 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -671,8 +671,8 @@ function dueTxt(o){if(!(meta.balCusts||[]).includes(o.customer)||balC!==o.custom
   const before=x=>x.id!==o.id&&(x.date<o.date||(x.date===o.date&&(x.ts||0)<(o.ts||Date.now())));
   const prev=balOrd.filter(before).reduce((t,x)=>t+(x.total||0),0)-balPay.filter(x=>x.date<o.date).reduce((t,x)=>t+(x.amt||0),0);
   const P=balPay.filter(x=>x.date===o.date).reduce((t,x)=>t+(x.amt||0),0);
-  const row=(l,v)=>`<p class="due"><b class="r">${money(v)}</b>${l}</p>`;
-  return row("截至上次金額",prev)+(P?row("今日已付",P):"")+row("累積未付",prev+(o.total||0)-P)}
+  const row=(l,v,neg)=>`<p class="due"><b class="r">${neg?"-":""}${money(v)}</b>${l}</p>`;
+  return row("截至上次金額",prev)+(P?row("今日已付",P,1):"")+row("累積未付",prev+(o.total||0)-P)}
 addEventListener("keydown",e=>{if(e.key==="Escape")$("pv").hidden=true});
 
 /* ---------- 客戶名單（自己畫，電腦版也能顯示） ---------- */
