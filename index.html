@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 10:32 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 10:34 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -215,11 +215,16 @@ body.padopen{padding-bottom:340px}
 .who{display:flex;flex-wrap:wrap;gap:8px}
 .who button{min-width:58px;font-size:18px;font-weight:900;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 .who button.on{background:var(--ink);color:var(--bg)}
-.crow{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:8px}
-.crow input{width:24px;height:24px;min-height:0;flex:none}
-.crow .nm{flex:1;font-weight:900;font-size:17px}.crow .am{font-weight:900;font-size:17px}
+#cList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(min-width:700px){#cList{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#cList .empty{grid-column:1/-1}
+.crow{position:relative;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1.5px solid var(--soft);border-radius:10px;padding:8px 8px 8px 34px;min-width:0;cursor:pointer}
+.crow input{position:absolute;left:8px;top:9px;width:20px;height:20px;min-height:0;margin:0}
+.crow:has(input:checked){border-color:var(--ink);background:var(--peach)}
+.crow .nm{font-weight:900;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.crow .am{font-weight:700;font-size:14px;color:var(--mute)}
+.crow.done{padding-left:8px;cursor:default}.crow .mini{min-height:26px;padding:1px 8px;font-size:12px;align-self:flex-start;margin-top:2px}
 .crow.done{opacity:.75;background:var(--peach)}
-.crow .tag{font-size:13px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:8px;padding:2px 8px}
+.crow .tag{align-self:flex-start;font-size:11px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:8px;padding:2px 8px}
 .trip-bar{position:sticky;bottom:8px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
 .trip-bar b{font-size:22px}.trip-bar button{background:var(--bg);color:var(--ink)}
 .trip-bar button:disabled{opacity:.4}
