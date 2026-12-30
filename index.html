@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 01:18 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 01:26 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -296,6 +296,7 @@ body.padopen{padding-bottom:340px}
     <div class="range"><div><label class="f" for="rFrom">從</label><input type="date" id="rFrom"></div><span>～</span><div><label class="f" for="rTo">到</label><input type="date" id="rTo"></div></div>
     <div><label class="f" for="rCust">客戶</label><div class="sg"><input id="rCust" placeholder="輸入客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div></div>
   </div>
+  <div id="rCyc" hidden style="margin:8px 0;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap">月結算日：<select id="rCycSel" style="font-size:16px;padding:6px 10px;border-radius:8px"><option value="">月底（1號～月底）</option><option value="1">每月 1 號</option><option value="2">每月 2 號</option><option value="3">每月 3 號</option><option value="4">每月 4 號</option><option value="5">每月 5 號</option><option value="6">每月 6 號</option><option value="7">每月 7 號</option><option value="8">每月 8 號</option><option value="9">每月 9 號</option><option value="10">每月 10 號</option><option value="11">每月 11 號</option><option value="12">每月 12 號</option><option value="13">每月 13 號</option><option value="14">每月 14 號</option><option value="15">每月 15 號</option><option value="16">每月 16 號</option><option value="17">每月 17 號</option><option value="18">每月 18 號</option><option value="19">每月 19 號</option><option value="20">每月 20 號</option><option value="21">每月 21 號</option><option value="22">每月 22 號</option><option value="23">每月 23 號</option><option value="24">每月 24 號</option><option value="25">每月 25 號</option><option value="26">每月 26 號</option><option value="27">每月 27 號</option><option value="28">每月 28 號</option></select><span id="rCycMsg" style="font-weight:500;color:var(--mute);font-size:13px"></span></div>
   <div class="big" id="rBig" hidden><span id="rLabel">本月總額</span><b id="rTotal">$0</b></div>
   <div class="rank" id="rRank"></div>
   <div id="rList"></div>
@@ -539,6 +540,7 @@ function drawRep(){
   $("rLabel").textContent=`${rg}${fc?"・"+(shown.length===1?shown[0]:fc):" 全部客戶總額"}（${(fc?shown:names).reduce((s,n)=>s+by[n].length,0)} 張單）`;
   $("rTotal").textContent=money(grand);
   $("rRank").hidden=true;$("rBig").hidden=!fc;
+  {const one=fc&&allCusts().includes(fc);$("rCyc").hidden=!one;if(one){$("rCycSel").value=String((meta.cycle||{})[fc]||"");$("rCycMsg").textContent=""}}
   $("rRank").innerHTML=names.map(n=>`<div class="rk"><span>${esc(n)}</span><i style="width:${(sum(by[n])/max*100).toFixed(1)}%"></i><span class="num">${money(sum(by[n]))}</span></div>`).join("");
   $("rList").innerHTML=shown.length?shown.map(n=>{
     const days={};by[n].forEach(o=>{(days[o.date]=days[o.date]||[]).push(o)});
@@ -565,20 +567,31 @@ const exportXls=async(bill,opt={})=>{
   if(!dl){m.textContent="這個畫面不能下載檔案";return}
   const fc=opt.all?"":$("rCust").value.trim(),list=byTime(pool.filter(o=>o.date>=a&&o.date<=b&&(!fc||o.customer.includes(fc))));
   if(!list.length){m.textContent="這段期間沒有單可以匯出";return}
-  const isAdd2=o=>pool.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
+  // customers with their own cut-off day (meta.cycle) get their own period in 帳單 / 全部 exports of a whole month
+  const ext={},cyc=meta.cycle||{};
+  if((bill||opt.stmt)&&a.endsWith("-01")&&a.slice(0,7)===b.slice(0,7)&&mode==="db")
+    for(const [c,d] of Object.entries(cyc)){if(fc&&!c.includes(fc))continue;const [y,mo]=b.split("-").map(Number);
+      const s0=ymd(new Date(y,mo-2,d+1)),e0=ymd(new Date(y,mo-1,d));
+      try{const sn=await db.collection("orders").where("customer","==",c).get();ext[c]={a:s0,b:e0,os:byTime(sn.docs.map(x=>({id:x.id,...x.data()})).filter(o=>o.date>=s0&&o.date<=e0))}}catch(e){}}
+  const osOf=c=>ext[c]?ext[c].os:list.filter(o=>o.customer===c);
+  const custs=()=>{const r=[];list.forEach(o=>{if(!r.includes(o.customer)&&(!ext[o.customer]||ext[o.customer].os.length))r.push(o.customer)});Object.keys(ext).forEach(c=>{if(!r.includes(c)&&ext[c].os.length)r.push(c)});return r};
+  const daysOf=c=>{const x=ext[c]||{a,b},r=[];for(let d=new Date(x.a+"T00:00:00");ymd(d)<=x.b;d.setDate(d.getDate()+1))r.push(ymd(d));return r};
+  const pTag=c=>ext[c]?`（${+ext[c].a.slice(5,7)}/${+ext[c].a.slice(8)}～${+ext[c].b.slice(5,7)}/${+ext[c].b.slice(8)}）`:"";
+  const roc0=(()=>{const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);return y1===y2&&m1===m2?`${y1-1911}年${m1}月`:y1===y2?`${y1-1911}年${m1}-${m2}月`:`${y1-1911}年${m1}月-${y2-1911}年${m2}月`})();
+  const rocOf=c=>roc0+pTag(c);
+  const isAdd2=o=>(ext[o.customer]?ext[o.customer].os:pool).some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
   const grand=list.reduce((s,o)=>s+o.total,0),sheets=[];
   const C=(v,st)=>({v,st:st||0}),H=v=>C(v,2),T=v=>C(v,3),N=v=>C(v,1);
-  if(opt.all||opt.stmt&&!fc){const cs=[...new Set(list.map(o=>o.customer))];let t1=0,t2=0;
+  if(opt.all||opt.stmt&&!fc){const cs=custs();let t1=0,t2=0;
     const rows=[[T(opt.title||"禾華食品 客戶總表"),T(""),T(""),T("")],[N("期間："+a.replace(/-/g,"/")+(a===b?"":" ～ "+b.replace(/-/g,"/"))),N(""),N(""),N("")],[H("客戶"),H("金額"),H("追加"),H("合計")]];
-    cs.forEach(c=>{let v1=0,v2=0;list.filter(o=>o.customer===c).forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);t1+=v1;t2+=v2;rows.push([N(c),N(v1||""),N(v2||""),N(v1+v2)])});
+    cs.forEach(c=>{let v1=0,v2=0;osOf(c).forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);t1+=v1;t2+=v2;rows.push([N(c+pTag(c)),N(v1||""),N(v2||""),N(v1+v2)])});
     rows.push([H("共 "+cs.length+" 位客戶"),N(t1),N(t2),N(t1+t2)]);
     sheets.push({name:"總表",rows,cols:[16,12,10,12],merge:["A1:D1","A2:D2"]})}
   if(opt.stmt){
     const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);
     const roc=y1===y2&&m1===m2?`${y1-1911}年${m1}月`:y1===y2?`${y1-1911}年${m1}-${m2}月`:`${y1-1911}年${m1}月-${y2-1911}年${m2}月`;
     const rd=d=>{const[y,mm,dd]=d.split("-").map(Number);return `${y-1911}/${String(mm).padStart(2,"0")}/${String(dd).padStart(2,"0")}`};
-    const days=[];for(let d=new Date(a+"T00:00:00");ymd(d)<=b;d.setDate(d.getDate()+1))days.push(ymd(d));
-    [...new Set(list.map(o=>o.customer))].forEach(c=>{const os=list.filter(o=>o.customer===c);let tot=0,s1=0,s2=0;
+    custs().forEach(c=>{const os=osOf(c),days=daysOf(c),roc=rocOf(c);let tot=0,s1=0,s2=0;
       // 帳單 first, then 對帳單 underneath on the same sheet
       const rows=[[T("禾華食品 貨款結算表"),T(""),T("")],[N("客戶："+c),C(roc,5),C("",5)],[H("日期"),H("金額"),H("追加")]];
       days.forEach(d=>{let v1=0,v2=0;os.filter(o=>o.date===d).forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);s1+=v1;s2+=v2;rows.push([C(rd(d),4),N(v1||""),N(v2||"")])});
@@ -591,11 +604,10 @@ const exportXls=async(bill,opt={})=>{
       rows.push([H("總金額"),N(""),N(""),N(""),N(tot)]);
       sheets.push({name:c,rows,cols:[16,16,12,8,12],breaks:[st-1],merge:["A1:C1","B2:C2",`A${st}:E${st}`,`B${st+1}:E${st+1}`]})})}
   else if(bill){
-    const days=[];for(let d=new Date(a+"T00:00:00");ymd(d)<=b;d.setDate(d.getDate()+1))days.push(ymd(d));
     const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);
     const roc=y1===y2&&m1===m2?`${y1-1911}年${m1}月`:y1===y2?`${y1-1911}年${m1}-${m2}月`:`${y1-1911}年${m1}月-${y2-1911}年${m2}月`;
     const rd=d=>{const[y,mm,dd]=d.split("-").map(Number);return `${y-1911}/${String(mm).padStart(2,"0")}/${String(dd).padStart(2,"0")}`};
-    [...new Set(list.map(o=>o.customer))].forEach(c=>{const os=list.filter(o=>o.customer===c);let s1=0,s2=0;
+    custs().forEach(c=>{const os=osOf(c),days=daysOf(c),roc=rocOf(c);let s1=0,s2=0;
       const rows=[[T("禾華食品 貨款結算表"),T(""),T("")],[N("客戶："+c),C(roc,5),C("",5)],[H("日期"),H("金額"),H("追加")]];
       days.forEach(d=>{let v1=0,v2=0;os.filter(o=>o.date===d).forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);s1+=v1;s2+=v2;
         rows.push([C(rd(d),4),N(v1||""),N(v2||"")])});
@@ -638,6 +650,9 @@ const makeXlsx=sheets=>{
   const cl=cent.reduce((s,x)=>s+x.length,0),n=Object.keys(files).length;
   const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(n),...u16(n),...u32(cl),...u32(off),...u16(0)]);
   return new Blob([...parts,...cent,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})};
+$("rCycSel").onchange=async()=>{const c=$("rCust").value.trim(),v=+$("rCycSel").value;if(!c)return;if(mode!=="db"){$("rCycMsg").textContent="請先登入";return}
+  const cy={...(meta.cycle||{})};if(v)cy[c]=v;else delete cy[c];meta.cycle=cy;
+  try{await db.doc("meta/book").set(meta);$("rCycMsg").textContent=v?`已記住：上月 ${v+1} 號～本月 ${v} 號`:"已改回月底結"}catch(e){$("rCycMsg").textContent="儲存失敗，請再試一次"}};
 $("rXls").onclick=()=>exportXls(false);$("rXlsD").onclick=()=>exportXls(false,{stmt:true,title:"禾華食品 月底結帳總表"});$("rXlsB").onclick=()=>exportXls(true);
 $("rAll").onclick=()=>{const a=$("rFrom").value,b=$("rTo").value;exportXls(true,{all:true,title:"禾華食品 月底結帳總表",name:`全部客戶 ${a&&b?monTxt(a,b):""} 月底結帳.xlsx`})};
 $("closeBtn").onclick=async()=>{const d=$("oDate").value||today(),m=$("closeMsg");
@@ -972,7 +987,7 @@ auth.onAuthStateChanged(u=>{
   $("gate").hidden=true;b.textContent="登出";b.onclick=()=>auth.signOut().then(()=>location.reload());
   mode="db";checkSave();
   if(started)return;started=true;start();
-  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[]};drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
+  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{}};drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
 });
 }
 </script>
