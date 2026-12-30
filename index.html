@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 09:41 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 09:42 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -410,7 +410,7 @@ function drawBal(){const c=balC;$("bal").hidden=!c;if(!c)return;
   $("payList").innerHTML=ps.map(p=>`<div class="pay"><span>${p.date.replace(/-/g,"/")}（${wk(p.date)}）沖銷 <b>${money(p.amt)}</b>${p.note?"・"+esc(p.note):""}</span><button class="mini" data-dp="${esc(p.id)}">刪除</button></div>`).join("")+(balPay.length>5?`<p>只顯示最近 5 筆，共 ${balPay.length} 筆</p>`:"")}
 $("payBtn").onclick=async()=>{const c=balC;if(!c)return;if(mode!=="db"){msg("請先登入");return}
   const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0);
-  const v=prompt(c+" 這次收了多少錢？（目前累積未付 "+money(A-B)+"）",String(Math.max(0,Math.round(A-B))));if(v===null)return;
+  const v=prompt(c+" 這次收了多少錢？（目前累積未付 "+money(A-B)+"）","");if(v===null)return;
   const n=parseFloat(String(v).replace(/[$,，\s]/g,""));if(!(n>0)){msg("金額要大於 0");return}
   const id="p"+Date.now()+Math.random().toString(36).slice(2,6),d=today();
   try{await db.collection("pays").doc(id).set({customer:c,date:d,amt:n,ts:Date.now()});msg("已沖銷 "+c+" "+money(n))}catch(e){msg("沖銷失敗，請再試一次")}};
