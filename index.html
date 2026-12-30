@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 14:04 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 14:09 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -121,17 +121,21 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 }
 </style>
 <style>
-.pred{background:var(--card);border:1.5px solid var(--soft);border-radius:12px;padding:6px 10px;margin-bottom:14px;zoom:1.25}
-.pred summary{font-weight:900;font-size:16px;cursor:pointer;list-style:none}.pred summary::-webkit-details-marker{display:none}
-.pred summary{display:flex;justify-content:space-between;align-items:center;gap:8px}.pbtn{flex:none;font-size:14px;border:1.5px solid var(--ink);border-radius:999px;padding:3px 12px}.pred[open] .pbtn::after{content:"收起 ▲"}.pred:not([open]) .pbtn::after{content:"打開 ▼"}
-.pred summary small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px}
+.ptab{position:fixed;right:0;top:45%;z-index:30;height:auto;width:auto;line-height:1.25;display:block;text-align:center;background:var(--ink);color:var(--bg);font-weight:900;font-size:15px;padding:12px 6px;border-radius:10px 0 0 10px;border:0;min-height:0;letter-spacing:2px}
+.ptab small{font-size:12px;opacity:.8}
+.pred{position:fixed;top:0;right:0;bottom:0;width:min(340px,88vw);z-index:40;background:var(--card);border-left:2px solid var(--ink);box-shadow:-6px 0 20px rgba(0,0,0,.2);padding:14px 12px;overflow:auto;transform:translateX(105%);transition:transform .2s}
+.pred.open{transform:none}
+.pred-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:17px}
+.pred-h small{font-weight:500;color:var(--mute);font-size:13px;display:block}
+.pred-h button{min-height:0;padding:4px 12px;font-size:14px}.pred .pred-l{flex-direction:column;align-items:stretch;gap:6px;margin-top:10px}.pred .pred-l button{border-radius:10px;padding:6px 10px;justify-content:space-between}.pred .pred-l button b{font-size:16px}
+
 .pred-l{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .pred-l button{display:flex;align-items:baseline;gap:6px;border:1.5px solid var(--soft);border-radius:999px;padding:2px 10px;background:var(--bg);min-height:0;text-align:left;line-height:1.4}
 .pred-l button b{font-size:14px}.pred-l button span{font-size:11px;white-space:nowrap;color:var(--mute);font-weight:500}
 .pred-l button.wk{border-color:var(--ink)}
 </style>
 <section id="vOrder">
-  <details class="pred" id="pred" open><summary><span class="pt">今天可能還會叫貨 <small id="predN"></small></span><span class="pbtn"></span></summary><div class="pred-l" id="predL"></div></details>
+  <button type="button" class="ptab" id="ptab">今<br>天<br>可<br>能<br><small id="predC"></small></button><div class="pred" id="pred"><div class="pred-h"><div>今天可能還會叫貨<small id="predN"></small></div><button type="button" id="pClose">關閉 ✕</button></div><div class="pred-l" id="predL"></div></div>
   <div class="slip">
     <div class="slip-h">
       <div><label class="f" for="oDate">出貨日期 <b id="oWk" style="color:var(--ink);font-size:15px"></b></label><input type="date" id="oDate"></div>
@@ -885,10 +889,10 @@ function drawPred(){const t=$("oDate").value||today(),T=new Date(t+"T00:00:00"),
     out.push({c,why,since,gap,med})});
   out.sort((a,b)=>a.med-b.med);
   const hm=m=>Math.floor(m/60)+":"+String(m%60).padStart(2,"0");
-  $("predN").textContent=out.length?`${out.length} 家・照平常順序`:"目前沒有";
+  $("predC").textContent=out.length||"";$("predN").textContent=out.length?`${out.length} 家・照平常順序`:"目前沒有";
   $("predL").innerHTML=out.map(x=>`<button type="button" class="${x.why}" data-pc="${esc(x.c)}"><b>${esc(x.c)}</b><span>${x.why==="wk"?"常在星期"+"日一二三四五六"[W]:"約"+Math.max(1,Math.round(x.gap))+"天一次・上次"+x.since+"天前"}・${hm(x.med)}</span></button>`).join("")}
-$("predL").onclick=e=>{const b=e.target.closest("[data-pc]");if(!b)return;const c=$("oCust");c.value=b.dataset.pc;c.dispatchEvent(new Event("input",{bubbles:true}));c.dispatchEvent(new Event("change",{bubbles:true}));$("picker").scrollIntoView({behavior:"smooth",block:"start"})};
-$("pred").addEventListener("toggle",()=>localStorage.setItem("predOpen",$("pred").open?"1":"0"));if(localStorage.getItem("predOpen")==="0")$("pred").open=false;
+$("predL").onclick=e=>{const b=e.target.closest("[data-pc]");if(!b)return;const c=$("oCust");c.value=b.dataset.pc;c.dispatchEvent(new Event("input",{bubbles:true}));c.dispatchEvent(new Event("change",{bubbles:true}));$("pred").classList.remove("open");$("picker").scrollIntoView({behavior:"smooth",block:"start"})};
+$("ptab").onclick=()=>$("pred").classList.add("open");$("pClose").onclick=()=>$("pred").classList.remove("open");
 
 /* ---------- 每月收款 ---------- */
 // per customer: one row per month; amount = paper bill typed in, else this app's slips for that month
