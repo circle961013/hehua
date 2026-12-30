@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 16:30 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 16:36 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -580,16 +580,16 @@ const exportXls=async(bill,opt={})=>{
     const days=[];for(let d=new Date(a+"T00:00:00");ymd(d)<=b;d.setDate(d.getDate()+1))days.push(ymd(d));
     [...new Set(list.map(o=>o.customer))].forEach(c=>{const os=list.filter(o=>o.customer===c);let tot=0,s1=0,s2=0;
       // 帳單 first, then 對帳單 underneath on the same sheet
-      const rows=[[T("禾華食品 貨款結算表"),T(""),T(""),T(""),T("")],[N("客戶："+c),N(""),N(""),C(roc,5),C("",5)],[H("日期"),H("金額"),H("追加"),N(""),N("")]];
-      days.forEach(d=>{let v1=0,v2=0;os.filter(o=>o.date===d).forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);s1+=v1;s2+=v2;rows.push([C(rd(d),4),N(v1||""),N(v2||""),N(""),N("")])});
-      rows.push([H("共"),N(s1),N(s2),N(""),N("")],[H("總金額"),N(""),N(s1+s2),N(""),N("")],[],[]);
+      const rows=[[T("禾華食品 貨款結算表"),T(""),T("")],[N("客戶："+c),C(roc,5),C("",5)],[H("日期"),H("金額"),H("追加")]];
+      days.forEach(d=>{let v1=0,v2=0;os.filter(o=>o.date===d).forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);s1+=v1;s2+=v2;rows.push([C(rd(d),4),N(v1||""),N(v2||"")])});
+      rows.push([H("共"),N(s1),N(s2)],[H("總金額"),N(""),N(s1+s2)],[],[]);
       const st=rows.length+1;
-      rows.push([T("禾華食品 對帳單"),T(""),T(""),T(""),T("")],[N("客戶："+c),N(""),N(""),C(roc,5),C("",5)],[H("日期"),H("品項"),H("數量"),H("單價"),H("金額")]);
+      rows.push([T("禾華食品 對帳單"),T(""),T(""),T(""),T("")],[N("客戶："+c),C(roc,5),C("",5),C("",5),C("",5)],[H("日期"),H("品項"),H("數量"),H("單價"),H("金額")]);
       os.forEach(o=>{const add=isAdd2(o);tot+=o.total;
         o.items.forEach((i,k)=>rows.push([C(k?"":rd(o.date)+(add?" 追加":""),k?0:4),N(i.name+(i.up?"（漲價）":"")),N(i.qty),N(i.price),N(i.amt)]));
         rows.push([N(""),N(""),N(""),H("小計"),N(o.total)])});
       rows.push([H("總金額"),N(""),N(""),N(""),N(tot)]);
-      sheets.push({name:c,rows,cols:[16,16,12,8,12],merge:["A1:E1","D2:E2",`A${st}:E${st}`,`D${st+1}:E${st+1}`]})})}
+      sheets.push({name:c,rows,cols:[16,16,12,8,12],merge:["A1:C1","B2:C2",`A${st}:E${st}`,`B${st+1}:E${st+1}`]})})}
   else if(bill){
     const days=[];for(let d=new Date(a+"T00:00:00");ymd(d)<=b;d.setDate(d.getDate()+1))days.push(ymd(d));
     const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);
