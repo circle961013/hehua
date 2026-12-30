@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 11:15 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 11:18 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -124,7 +124,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
   <div class="slip">
     <div class="slip-h">
       <div><label class="f" for="oDate">出貨日期 <b id="oWk" style="color:var(--ink);font-size:15px"></b></label><input type="date" id="oDate"></div>
-      <div><label class="f" for="oCust">客戶</label><div class="sg"><input id="oCust" placeholder="輸入或選擇客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div><datalist id="custList"></datalist></div>
+      <div><label class="baltog" id="cashTog" style="margin-bottom:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="cashOn"> 現金收款</label><label class="f" for="oCust">客戶</label><div class="sg"><input id="oCust" placeholder="輸入或選擇客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div><datalist id="custList"></datalist></div>
     </div>
     <div class="picker" id="picker"></div>
     <div class="lines">
@@ -182,7 +182,6 @@ body.padopen{padding-bottom:340px}
 </style>
 <section id="vClose" class="day"><button id="closeBtn" style="width:100%">關店：今天的單全部匯出 Excel</button><p id="closeMsg" style="font-size:14px;color:var(--mute);margin-top:6px">把這天所有客戶的單下載成一個檔案備份，也會檢查是不是都上傳到雲端了。</p></section>
 <section id="vOrderList" class="day">
-  <label class="baltog" id="cashTog" hidden><input type="checkbox" id="cashOn"> 現金收款（會顯示在每日收款）</label>
   <label class="baltog" id="balTog" hidden><input type="checkbox" id="balOn"> 顯示這位客戶的累積金額</label>
   <div class="bal" id="bal" hidden><div class="bal-h"><div><span id="balLbl">累積未付</span><b id="balAmt" class="num">$0</b></div><button class="mini" id="payBtn">已付（收款）</button></div><p id="balSub"></p><div id="payList"></div></div>
   <h2 id="dayTitle">今天的出貨</h2>
@@ -456,7 +455,7 @@ let balC=null,balUn=[],balOrd=[],balPay=[];
 function watchBal(c){if(c===balC)return;balUn.forEach(f=>f());balUn=[];balC=c;balOrd=[];balPay=[];drawBal();if(!c||!db)return;
   balUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{balOrd=s.docs.map(d=>d.data());drawBal()},()=>{}));
   balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.trip);drawBal()},()=>{}))}
-function drawBal(){const c=balC,on=!!c&&(meta.balCusts||[]).includes(c);$("cashTog").hidden=!c;$("cashOn").checked=!!c&&(meta.cashCusts||[]).includes(c);$("balTog").hidden=!c;$("balOn").checked=on;$("bal").hidden=!on;if(!on)return;
+function drawBal(){const c=balC,on=!!c&&(meta.balCusts||[]).includes(c);$("cashOn").disabled=!c;$("cashOn").checked=!!c&&(meta.cashCusts||[]).includes(c);$("balTog").hidden=!c;$("balOn").checked=on;$("bal").hidden=!on;if(!on)return;
   const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0),due=A-B;
   $("balLbl").textContent=c+" 累積未付";$("balAmt").textContent=money(due);
   $("balSub").textContent=`出貨總額 ${money(A)}（${balOrd.length} 張）－ 已付 ${money(B)}`;
