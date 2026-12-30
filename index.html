@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 11:10 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 11:15 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -182,6 +182,7 @@ body.padopen{padding-bottom:340px}
 </style>
 <section id="vClose" class="day"><button id="closeBtn" style="width:100%">關店：今天的單全部匯出 Excel</button><p id="closeMsg" style="font-size:14px;color:var(--mute);margin-top:6px">把這天所有客戶的單下載成一個檔案備份，也會檢查是不是都上傳到雲端了。</p></section>
 <section id="vOrderList" class="day">
+  <label class="baltog" id="cashTog" hidden><input type="checkbox" id="cashOn"> 現金收款（會顯示在每日收款）</label>
   <label class="baltog" id="balTog" hidden><input type="checkbox" id="balOn"> 顯示這位客戶的累積金額</label>
   <div class="bal" id="bal" hidden><div class="bal-h"><div><span id="balLbl">累積未付</span><b id="balAmt" class="num">$0</b></div><button class="mini" id="payBtn">已付（收款）</button></div><p id="balSub"></p><div id="payList"></div></div>
   <h2 id="dayTitle">今天的出貨</h2>
@@ -455,12 +456,15 @@ let balC=null,balUn=[],balOrd=[],balPay=[];
 function watchBal(c){if(c===balC)return;balUn.forEach(f=>f());balUn=[];balC=c;balOrd=[];balPay=[];drawBal();if(!c||!db)return;
   balUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{balOrd=s.docs.map(d=>d.data());drawBal()},()=>{}));
   balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.trip);drawBal()},()=>{}))}
-function drawBal(){const c=balC,on=!!c&&(meta.balCusts||[]).includes(c);$("balTog").hidden=!c;$("balOn").checked=on;$("bal").hidden=!on;if(!on)return;
+function drawBal(){const c=balC,on=!!c&&(meta.balCusts||[]).includes(c);$("cashTog").hidden=!c;$("cashOn").checked=!!c&&(meta.cashCusts||[]).includes(c);$("balTog").hidden=!c;$("balOn").checked=on;$("bal").hidden=!on;if(!on)return;
   const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0),due=A-B;
   $("balLbl").textContent=c+" 累積未付";$("balAmt").textContent=money(due);
   $("balSub").textContent=`出貨總額 ${money(A)}（${balOrd.length} 張）－ 已付 ${money(B)}`;
   const ps=[...balPay].sort((a,b)=>b.ts-a.ts).slice(0,5);
   $("payList").innerHTML=ps.map(p=>`<div class="pay"><span>${p.date.replace(/-/g,"/")}（${wk(p.date)}）已付 <b>${money(p.amt)}</b>${p.note?"・"+esc(p.note):""}</span><button class="mini" data-dp="${esc(p.id)}">刪除</button></div>`).join("")+(balPay.length>5?`<p>只顯示最近 5 筆，共 ${balPay.length} 筆</p>`:"")}
+$("cashOn").onchange=async()=>{const c=balC;if(!c)return;const on=$("cashOn").checked;
+  meta.cashCusts=(meta.cashCusts||[]).filter(x=>x!==c);if(on)meta.cashCusts.push(c);drawBal();
+  try{await db.doc("meta/book").set(meta)}catch(e){msg("儲存失敗，請再試一次")}};
 $("balOn").onchange=async()=>{const c=balC;if(!c)return;const on=$("balOn").checked;
   meta.balCusts=(meta.balCusts||[]).filter(x=>x!==c);if(on)meta.balCusts.push(c);drawBal();
   try{await db.doc("meta/book").set(meta)}catch(e){msg("儲存失敗，請再試一次")}};
@@ -743,7 +747,7 @@ async function renameCust(old){
   try{const q=await db.collection("orders").where("customer","==",old).get();
     const P=meta.prices||{},L=meta.last||{};
     P[nn]=Object.assign({},P[old]||{},P[nn]||{});delete P[old];if(L[old]){L[nn]=L[nn]||L[old];delete L[old]}
-    meta.custs=[...new Set((meta.custs||[]).map(x=>x===old?nn:x).concat([nn]))];meta.removed=(meta.removed||[]).filter(x=>x!==nn);if((meta.balCusts||[]).includes(old))meta.balCusts=[...new Set(meta.balCusts.map(x=>x===old?nn:x))];
+    meta.custs=[...new Set((meta.custs||[]).map(x=>x===old?nn:x).concat([nn]))];meta.removed=(meta.removed||[]).filter(x=>x!==nn);if((meta.cashCusts||[]).includes(old))meta.cashCusts=[...new Set(meta.cashCusts.map(x=>x===old?nn:x))];if((meta.balCusts||[]).includes(old))meta.balCusts=[...new Set(meta.balCusts.map(x=>x===old?nn:x))];
     const docs=q.docs;for(let i=0;i<docs.length||i===0;i+=400){const bt=db.batch();
       docs.slice(i,i+400).forEach(d=>bt.set(db.collection("orders").doc(d.id),{...d.data(),customer:nn}));
       if(i===0)bt.set(db.doc("meta/book"),meta);await bt.commit()}
@@ -797,11 +801,11 @@ $("cDate").onchange=watchCol;
 function drawCol(){const d=cDay||today();$("cWk").textContent="（星期"+wk(d)+"）";
   $("cWho").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.w===cWho));
   // one box per slip in the order they were made; a 追加 slip is its own box
-  const list=[...cOrd].sort((a,b)=>(b.ts||0)-(a.ts||0)),tp=cPay.filter(p=>p.trip),got={};tp.forEach(p=>{if(p.oid)got[p.oid]=p});
+  const cash=new Set(meta.cashCusts||[]),list=cOrd.filter(o=>cash.has(o.customer)).sort((a,b)=>(b.ts||0)-(a.ts||0)),tp=cPay.filter(p=>p.trip),got={};tp.forEach(p=>{if(p.oid)got[p.oid]=p});
   [...cSel].forEach(id=>{if(!list.some(o=>o.id===id)||got[id])cSel.delete(id)});
   $("cList").innerHTML=list.length?list.map(o=>{const add=isAdd(o,cOrd)?` <span class="tag">追加</span>`:"";
     return got[o.id]?`<div class="crow done"><span class="nm">${esc(o.customer)}${add}</span><span class="tag">${esc(got[o.id].by)}・第${got[o.id].tripNo}趟</span><span class="am">${money(o.total)}</span><button class="mini" data-un="${esc(got[o.id].id)}">取消</button></div>`
-    :`<label class="crow"><input type="checkbox" data-c="${esc(o.id)}"${cSel.has(o.id)?" checked":""}><span class="nm">${esc(o.customer)}${add}</span><span class="am">${money(o.total)}</span></label>`}).join(""):'<div class="empty">這天還沒有出貨單</div>';
+    :`<label class="crow"><input type="checkbox" data-c="${esc(o.id)}"${cSel.has(o.id)?" checked":""}><span class="nm">${esc(o.customer)}${add}</span><span class="am">${money(o.total)}</span></label>`}).join(""):(cOrd.length?'<div class="empty">這天沒有現金收款的客戶。在開單頁選客戶，勾「現金收款」就會出現在這裡</div>':'<div class="empty">這天還沒有出貨單</div>');
   const sel=list.filter(o=>cSel.has(o.id)),amt=sel.reduce((t,o)=>t+(o.total||0),0);
   $("cSelTxt").textContent=sel.length?`這趟 ${sel.length} 張${cWho?"・收款："+cWho:"・還沒選收款人員"}`:"這趟還沒勾選";$("cSelAmt").textContent=money(amt);
   $("cSave").disabled=!sel.length||!cWho;$("cSave").textContent=cWho?`出貨收款（${cWho}）`:"先選收款人員";
@@ -870,7 +874,7 @@ auth.onAuthStateChanged(u=>{
   $("gate").hidden=true;b.textContent="登出";b.onclick=()=>auth.signOut().then(()=>location.reload());
   mode="db";checkSave();
   if(started)return;started=true;start();
-  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[]};drawCusts();drawBal()}},()=>{});
+  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[]};drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
 });
 }
 </script>
