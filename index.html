@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 12:05 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 12:07 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -218,7 +218,7 @@ body.padopen{padding-bottom:340px}
 #cList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(min-width:700px){#cList{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #cList .empty{grid-column:1/-1}
-.crow{position:relative;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1.5px solid var(--soft);border-radius:10px;padding:8px 8px 8px 34px;min-width:0;cursor:pointer}
+.crow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:relative;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1.5px solid var(--soft);border-radius:10px;padding:8px 8px 8px 34px;min-width:0;cursor:pointer}
 .crow input{position:absolute;left:8px;top:9px;width:20px;height:20px;min-height:0;margin:0}
 .crow:has(input:checked){border-color:var(--ink);background:var(--peach)}
 .crow .nm{font-weight:900;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.crow .am{font-weight:700;font-size:14px;color:var(--mute)}
@@ -816,8 +816,8 @@ function drawCol(){const d=cDay||today();$("cWk").textContent="（星期"+wk(d)+
   const cash=new Set(meta.cashCusts||[]),list=cOrd.filter(o=>cash.has(o.customer)).sort((a,b)=>(b.ts||0)-(a.ts||0)),tp=cPay.filter(p=>p.trip),got={};tp.forEach(p=>{if(p.oid)got[p.oid]=p});
   [...cSel].forEach(id=>{if(!list.some(o=>o.id===id)||got[id])cSel.delete(id)});
   $("cList").innerHTML=list.length?list.map(o=>{const add=isAdd(o,cOrd)?` <span class="tag">追加</span>`:"";
-    return got[o.id]?`<div class="crow done"><span class="nm">${esc(o.customer)}${add}</span><span class="tag">${esc(got[o.id].by)}・第${got[o.id].tripNo}趟</span><span class="am">${money(o.total)}</span><button class="mini" data-un="${esc(got[o.id].id)}">取消</button></div>`
-    :`<label class="crow"><input type="checkbox" data-c="${esc(o.id)}"${cSel.has(o.id)?" checked":""}><span class="nm">${esc(o.customer)}${add}</span><span class="am">${money(o.total)}</span></label>`}).join(""):(cOrd.length?'<div class="empty">這天沒有現金收款的客戶。在開單頁選客戶，勾「現金收款」就會出現在這裡</div>':'<div class="empty">這天還沒有出貨單</div>');
+    return got[o.id]?`<div class="crow done" data-lp="${esc(o.id)}"><span class="nm">${esc(o.customer)}${add}</span><span class="tag">${esc(got[o.id].by)}・第${got[o.id].tripNo}趟</span><span class="am">${money(o.total)}</span><button class="mini" data-un="${esc(got[o.id].id)}">取消</button></div>`
+    :`<label class="crow" data-lp="${esc(o.id)}"><input type="checkbox" data-c="${esc(o.id)}"${cSel.has(o.id)?" checked":""}><span class="nm">${esc(o.customer)}${add}</span><span class="am">${money(o.total)}</span></label>`}).join(""):(cOrd.length?'<div class="empty">這天沒有現金收款的客戶。在開單頁選客戶，勾「現金收款」就會出現在這裡</div>':'<div class="empty">這天還沒有出貨單</div>');
   const sel=list.filter(o=>cSel.has(o.id)),amt=sel.reduce((t,o)=>t+(o.total||0),0);
   $("cSelTxt").textContent=sel.length?`這趟 ${sel.length} 張${cWho?"・收款："+cWho:"・還沒選收款人員"}`:"這趟還沒勾選";$("cSelAmt").textContent=money(amt);
   $("cSave").disabled=!sel.length||!cWho;$("cSave").textContent=cWho?`出貨收款（${cWho}）`:"先選收款人員";
@@ -832,6 +832,17 @@ $("cAddB").onclick=async()=>{const c=$("cAddC").value.trim();if(!c)return;if(mod
   meta.cashCusts=[...(meta.cashCusts||[]),c];drawCol();$("cAddC").value="";
   const n=cOrd.filter(o=>o.customer===c).length;$("cAddMsg").textContent=n?`已加入 ${c}，以後都會出現在每日收款`:`已加入 ${c}，但這天他沒有出貨單`;
   try{await db.doc("meta/book").set(meta)}catch(e){$("cAddMsg").textContent="儲存失敗，請再試一次"}};
+// long press a box: undo its record, or (if not recorded) take the customer off the cash list
+{let t=null,fired=false,x0=0,y0=0;const L=$("cList");
+  L.addEventListener("pointerdown",e=>{const r=e.target.closest("[data-lp]");if(!r)return;fired=false;x0=e.clientX;y0=e.clientY;clearTimeout(t);t=setTimeout(()=>{fired=true;lpCol(r.dataset.lp)},650)});
+  L.addEventListener("pointermove",e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>10){clearTimeout(t);t=null}});
+  ["pointerup","pointercancel","pointerleave"].forEach(k=>L.addEventListener(k,()=>{clearTimeout(t);t=null}));
+  L.addEventListener("click",e=>{if(fired){e.preventDefault();e.stopPropagation();fired=false}},true);
+  L.addEventListener("contextmenu",e=>{if(e.target.closest("[data-lp]"))e.preventDefault()})}
+async function lpCol(id){const o=cOrd.find(x=>x.id===id);if(!o)return;const rec=cPay.find(p=>p.trip&&p.oid===id);
+  if(rec){if(await askBox("取消這筆收款？",o.customer,money(o.total),"取消收款"))try{await db.collection("collects").doc(rec.id).delete()}catch(e){$("cMsg").textContent="取消失敗，請再試一次"}return}
+  if(await askBox("不是現金收款？",o.customer,"拿掉","從現金收款拿掉")){meta.cashCusts=(meta.cashCusts||[]).filter(x=>x!==o.customer);cSel.delete(id);drawCol();
+    try{await db.doc("meta/book").set(meta);$("cAddMsg").textContent="已把 "+o.customer+" 從現金收款拿掉"}catch(e){$("cMsg").textContent="儲存失敗，請再試一次"}}}
 $("cAddC").addEventListener("keydown",e=>{if(e.key==="Enter")$("cAddB").click()});
 $("cList").addEventListener("change",e=>{const c=e.target.dataset.c;if(!c)return;e.target.checked?cSel.add(c):cSel.delete(c);drawCol()});
 $("cList").addEventListener("click",async e=>{const b=e.target.closest("[data-un]");if(!b)return;e.preventDefault();
