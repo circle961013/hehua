@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 10:37 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 10:40 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -778,7 +778,7 @@ $("cDate").onchange=watchCol;
 function drawCol(){const d=cDay||today();$("cWk").textContent="（星期"+wk(d)+"）";
   $("cWho").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.w===cWho));
   // one box per slip in the order they were made; a 追加 slip is its own box
-  const list=[...cOrd].sort((a,b)=>(a.ts||0)-(b.ts||0)),tp=cPay.filter(p=>p.trip),got={};tp.forEach(p=>{if(p.oid)got[p.oid]=p});
+  const list=[...cOrd].sort((a,b)=>(b.ts||0)-(a.ts||0)),tp=cPay.filter(p=>p.trip),got={};tp.forEach(p=>{if(p.oid)got[p.oid]=p});
   [...cSel].forEach(id=>{if(!list.some(o=>o.id===id)||got[id])cSel.delete(id)});
   $("cList").innerHTML=list.length?list.map(o=>{const add=isAdd(o,cOrd)?` <span class="tag">追加</span>`:"";
     return got[o.id]?`<div class="crow done"><span class="nm">${esc(o.customer)}${add}</span><span class="tag">${esc(got[o.id].by)}・第${got[o.id].tripNo}趟</span><span class="am">${money(o.total)}</span><button class="mini" data-un="${esc(got[o.id].id)}">取消</button></div>`
