@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 01:26 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 01:30 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -540,7 +540,7 @@ function drawRep(){
   $("rLabel").textContent=`${rg}${fc?"・"+(shown.length===1?shown[0]:fc):" 全部客戶總額"}（${(fc?shown:names).reduce((s,n)=>s+by[n].length,0)} 張單）`;
   $("rTotal").textContent=money(grand);
   $("rRank").hidden=true;$("rBig").hidden=!fc;
-  {const one=fc&&allCusts().includes(fc);$("rCyc").hidden=!one;if(one){$("rCycSel").value=String((meta.cycle||{})[fc]||"");$("rCycMsg").textContent=""}}
+  {const one=!!fc;$("rCyc").hidden=!one;if(one){$("rCycSel").value=String((meta.cycle||{})[fc]||"");$("rCycMsg").textContent=""}}
   $("rRank").innerHTML=names.map(n=>`<div class="rk"><span>${esc(n)}</span><i style="width:${(sum(by[n])/max*100).toFixed(1)}%"></i><span class="num">${money(sum(by[n]))}</span></div>`).join("");
   $("rList").innerHTML=shown.length?shown.map(n=>{
     const days={};by[n].forEach(o=>{(days[o.date]=days[o.date]||[]).push(o)});
