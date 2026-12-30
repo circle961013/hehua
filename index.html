@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 10:34 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 10:35 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -779,7 +779,7 @@ function drawCol(){const d=cDay||today();$("cWk").textContent="（星期"+wk(d)+
   $("cWho").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.w===cWho));
   const by={};cOrd.forEach(o=>{by[o.customer]=(by[o.customer]||0)+(o.total||0)});
   const tp=cPay.filter(p=>p.trip),got={},paid={};tp.forEach(p=>{got[p.customer]=p;paid[p.customer]=(paid[p.customer]||0)+p.amt});const rem=n=>by[n]-(paid[n]||0);
-  const names=Object.keys(by).sort((a,b)=>a.localeCompare(b,"zh-TW"));
+  const first={};cOrd.forEach(o=>{if(first[o.customer]==null||(o.ts||0)<first[o.customer])first[o.customer]=o.ts||0});const names=Object.keys(by).sort((a,b)=>first[a]-first[b]);
   [...cSel].forEach(n=>{if(!by[n]||rem(n)<=0)cSel.delete(n)});
   $("cList").innerHTML=names.length?names.map(n=>got[n]&&rem(n)<=0?`<div class="crow done"><span class="nm">${esc(n)}</span><span class="tag">${esc(got[n].by)}・第${got[n].tripNo}趟</span><span class="am">${money(by[n])}</span><button class="mini" data-un="${esc(got[n].id)}">取消</button></div>`
     :`<label class="crow"><input type="checkbox" data-c="${esc(n)}"${cSel.has(n)?" checked":""}><span class="nm">${esc(n)}${got[n]?` <span class="tag">追加・已收 ${money(paid[n])}</span>`:""}</span><span class="am">${money(rem(n))}</span></label>`).join(""):'<div class="empty">這天還沒有出貨單</div>';
