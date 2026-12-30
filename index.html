@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 11:18 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 11:26 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -840,7 +840,9 @@ function drawMon(){const c=mC;$("mBody").hidden=!c;if(!c)return;
   $("mList").innerHTML=months.length?months.map(m=>{const d=dm[m]||{},paper=d.amt!=null,amt=paper?d.amt:auto[m]||0,[y,mo]=m.split("-");
     return `<div class="mrow${d.paid?" paid":""}"><span class="nm">${+y-1911}年${+mo}月<br><span style="font-size:13px;font-weight:500;color:var(--mute)">${paper?"紙本單":"網頁出貨單"}${d.paid&&d.paidDate?"・"+md(d.paidDate)+" 收":""}</span></span><button class="mini" data-ma="${m}" title="改金額">${money(amt)}</button><label class="mpaid"><input type="checkbox" data-mp="${m}"${d.paid?" checked":""}> 已收款</label></div>`}).join(""):'<div class="empty">這位客戶還沒有任何月份，下面可以新增紙本單</div>'}
 async function mSet(m,v){try{await db.collection("monthly").doc(mId(mC,m)).set({customer:mC,month:m,...v},{merge:true});$("mMsg").textContent=""}catch(e){$("mMsg").textContent="儲存失敗，請再試一次"}}
-$("mList").addEventListener("change",e=>{const m=e.target.dataset.mp;if(!m)return;const on=e.target.checked;mSet(m,{paid:on,paidDate:on?today():""})});
+$("mList").addEventListener("change",e=>{const m=e.target.dataset.mp;if(!m)return;const on=e.target.checked,[y,mo]=m.split("-"),amt=e.target.closest(".mrow").querySelector("[data-ma]").textContent;
+  if(!confirm(on?`確認收到 ${mC} ${+y-1911}年${+mo}月 ${amt}？`:`要把 ${mC} ${+y-1911}年${+mo}月 改回「未收款」嗎？`)){e.target.checked=!on;return}
+  mSet(m,{paid:on,paidDate:on?today():""})});
 $("mList").addEventListener("click",e=>{const b=e.target.closest("[data-ma]");if(!b)return;const m=b.dataset.ma;
   const v=prompt(m.replace("-","年")+"月 金額要改成多少？（清空 = 用網頁出貨單的金額）",b.textContent.replace(/[$,]/g,""));if(v===null)return;
   const t=v.replace(/[$,，\s]/g,"");if(t===""){mSet(m,{amt:null});return}const n=parseFloat(t);if(!(n>=0)){$("mMsg").textContent="金額不對";return}mSet(m,{amt:n})});
