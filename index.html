@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 11:26 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 11:33 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -239,6 +239,16 @@ body.padopen{padding-bottom:340px}
 .mform{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:6px}
 .mfilt{display:flex;gap:6px;margin:12px 0 8px}.mfilt button.on{background:var(--ink);color:var(--bg)}
 </style>
+<style>
+.ask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.ask[hidden]{display:none}
+.ask-b{background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:20px;max-width:420px;width:100%;text-align:center}
+.ask-b p{font-size:18px;margin-bottom:8px}.ask-b .who{display:block;font-size:26px;font-weight:900;border:2px solid var(--ink);border-radius:10px;padding:8px;margin:10px 0}
+.ask-b .amt{display:block;font-size:30px;font-weight:900;border:2px solid var(--ink);border-radius:10px;padding:8px;margin-bottom:14px}
+.ask-b .bt{display:flex;gap:10px}.ask-b .bt button{flex:1;font-size:18px;font-weight:900;min-height:50px}
+.ask-b .ok{background:var(--ink);color:var(--bg)}
+</style>
+<div class="ask" id="ask" hidden><div class="ask-b"><p id="askT"></p><span class="who" id="askW"></span><span class="amt" id="askA"></span><div class="bt"><button id="askNo">取消</button><button class="ok" id="askOk">確認</button></div></div></div>
 <section id="vMonth" hidden>
   <div><label class="f" for="mCust">客戶</label><div class="sg"><input id="mCust" placeholder="選擇客戶" autocomplete="off"><div class="sg-list" hidden></div></div></div>
   <div id="mBody" hidden>
@@ -841,8 +851,10 @@ function drawMon(){const c=mC;$("mBody").hidden=!c;if(!c)return;
     return `<div class="mrow${d.paid?" paid":""}"><span class="nm">${+y-1911}年${+mo}月<br><span style="font-size:13px;font-weight:500;color:var(--mute)">${paper?"紙本單":"網頁出貨單"}${d.paid&&d.paidDate?"・"+md(d.paidDate)+" 收":""}</span></span><button class="mini" data-ma="${m}" title="改金額">${money(amt)}</button><label class="mpaid"><input type="checkbox" data-mp="${m}"${d.paid?" checked":""}> 已收款</label></div>`}).join(""):'<div class="empty">這位客戶還沒有任何月份，下面可以新增紙本單</div>'}
 async function mSet(m,v){try{await db.collection("monthly").doc(mId(mC,m)).set({customer:mC,month:m,...v},{merge:true});$("mMsg").textContent=""}catch(e){$("mMsg").textContent="儲存失敗，請再試一次"}}
 $("mList").addEventListener("change",e=>{const m=e.target.dataset.mp;if(!m)return;const on=e.target.checked,[y,mo]=m.split("-"),amt=e.target.closest(".mrow").querySelector("[data-ma]").textContent;
-  if(!confirm(on?`確認收到 ${mC} ${+y-1911}年${+mo}月 ${amt}？`:`要把 ${mC} ${+y-1911}年${+mo}月 改回「未收款」嗎？`)){e.target.checked=!on;return}
-  mSet(m,{paid:on,paidDate:on?today():""})});
+  e.target.checked=!on;
+  askBox(on?`確認收到 ${+y-1911}年${+mo}月 的帳款？`:`要把 ${+y-1911}年${+mo}月 改回「未收款」嗎？`,mC,amt,on?"確認收款":"改回未收").then(ok=>{if(ok){e.target.checked=on;mSet(m,{paid:on,paidDate:on?today():""})}})});
+function askBox(t,w,a,okTxt){return new Promise(res=>{$("askT").textContent=t;$("askW").textContent=w;$("askA").textContent=a;$("askOk").textContent=okTxt;$("ask").hidden=false;
+  const done=v=>{$("ask").hidden=true;$("askOk").onclick=$("askNo").onclick=null;res(v)};$("askOk").onclick=()=>done(true);$("askNo").onclick=()=>done(false)})}
 $("mList").addEventListener("click",e=>{const b=e.target.closest("[data-ma]");if(!b)return;const m=b.dataset.ma;
   const v=prompt(m.replace("-","年")+"月 金額要改成多少？（清空 = 用網頁出貨單的金額）",b.textContent.replace(/[$,]/g,""));if(v===null)return;
   const t=v.replace(/[$,，\s]/g,"");if(t===""){mSet(m,{amt:null});return}const n=parseFloat(t);if(!(n>=0)){$("mMsg").textContent="金額不對";return}mSet(m,{amt:n})});
