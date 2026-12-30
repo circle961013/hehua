@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 11:08 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 11:10 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -235,21 +235,18 @@ body.padopen{padding-bottom:340px}
 .mrow .nm{flex:1;font-weight:900;font-size:17px;min-width:0;overflow-wrap:anywhere}.mrow .am{font-weight:900;font-size:17px}
 .mrow.paid{background:var(--peach)}.mrow.paid .am{color:var(--mute)}
 .mpaid{display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px;cursor:pointer;white-space:nowrap}.mpaid input{width:22px;height:22px;min-height:0;margin:0}
-.mrow .mini{min-height:30px;padding:2px 10px;font-size:13px}
+.mrow .mini{min-height:34px;padding:2px 12px;font-size:17px;font-weight:900}
 .mform{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:6px}
 .mfilt{display:flex;gap:6px;margin:12px 0 8px}.mfilt button.on{background:var(--ink);color:var(--bg)}
 </style>
 <section id="vMonth" hidden>
-  <div class="col-h"><div><label class="f" for="mMon">月份</label><input type="month" id="mMon"></div></div>
-  <h2 style="font-size:18px;margin-bottom:8px">新增一筆（紙本單）</h2>
-  <div class="mform">
-    <div><label class="f" for="mCust">客戶</label><div class="sg"><input id="mCust" placeholder="輸入客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div></div>
-    <div><label class="f" for="mAmt">金額</label><input id="mAmt" inputmode="decimal" placeholder="$"></div>
-    <button id="mAdd">新增</button>
+  <div><label class="f" for="mCust">客戶</label><div class="sg"><input id="mCust" placeholder="選擇客戶" autocomplete="off"><div class="sg-list" hidden></div></div></div>
+  <div id="mBody" hidden>
+    <h2 id="mTitle" style="font-size:18px;margin:16px 0 8px"></h2>
+    <div id="mList"></div>
+    <h2 style="font-size:16px;margin:16px 0 6px">新增紙本單的月份</h2>
+    <div class="mform"><div><label class="f" for="mMon">月份</label><input type="month" id="mMon"></div><div><label class="f" for="mAmt">金額</label><input id="mAmt" inputmode="decimal" placeholder="$"></div><button id="mAdd">新增</button></div>
   </div>
-  <p id="mHint" style="font-size:13px;color:var(--mute);min-height:18px"></p>
-  <div class="mfilt"><button class="mini on" data-mf="all">全部</button><button class="mini" data-mf="no">未收款</button><button class="mini" data-mf="yes">已收款</button></div>
-  <div id="mList"></div>
   <p id="mMsg" style="font-size:14px;color:var(--red);min-height:20px"></p>
 </section>
 <section id="vCollect" hidden>
@@ -825,28 +822,29 @@ $("cSave").onclick=async()=>{const sel=cOrd.filter(o=>cSel.has(o.id));if(!sel.le
   try{await bt.commit();cSel.clear();$("cMsg").textContent="";drawCol()}catch(e){$("cMsg").textContent="儲存失敗，請再試一次";drawCol()}};
 
 /* ---------- 每月收款 ---------- */
-let mMonth="",mUn=null,mRows=[],mFilt="all";
-function watchMon(){const m=$("mMon").value;if(m===mMonth&&mUn)return drawMon();mUn&&mUn();mUn=null;mMonth=m;mRows=[];drawMon();if(!db||mode!=="db")return;
-  mUn=db.collection("monthly").where("month","==",m).onSnapshot(s=>{mRows=s.docs.map(d=>({id:d.id,...d.data()}));drawMon()},()=>{})}
-$("mMon").onchange=watchMon;
-function drawMon(){const m=mMonth||$("mMon").value,mm=+m.slice(5);
-  const rows=[...mRows].filter(r=>mFilt==="all"||(mFilt==="yes")===!!r.paid).sort((a,b)=>(!!a.paid-!!b.paid)||a.customer.localeCompare(b.customer,"zh-TW"));
-  $("mList").innerHTML=rows.length?rows.map(r=>`<div class="mrow${r.paid?" paid":""}"><span class="nm">${esc(r.customer)}<br><span style="font-size:13px;font-weight:500;color:var(--mute)">${mm}月${r.paid&&r.paidDate?"・"+md(r.paidDate)+" 收":""}</span></span><span class="am">${money(r.amt)}</span><label class="mpaid"><input type="checkbox" data-mp="${esc(r.id)}"${r.paid?" checked":""}> 已收款</label><button class="mini" data-md="${esc(r.id)}">刪除</button></div>`).join(""):`<div class="empty">${mRows.length?"沒有符合的":mm+"月還沒有資料"}</div>`;
-  $("mAdd").textContent=mm+"月 新增"}
-document.querySelector(".mfilt").onclick=e=>{const b=e.target.closest("[data-mf]");if(!b)return;mFilt=b.dataset.mf;document.querySelectorAll(".mfilt button").forEach(x=>x.classList.toggle("on",x===b));drawMon()};
-$("mCust").addEventListener("change",()=>{const c=$("mCust").value.trim(),r=mRows.find(x=>x.customer===c);$("mHint").textContent=r?`${c} 這個月已經有一筆 ${money(r.amt)}，再新增會變成兩筆`:""});
-$("mAdd").onclick=async()=>{const c=$("mCust").value.trim(),n=parseFloat($("mAmt").value.replace(/[$,，\s]/g,""));
-  if(!c){$("mMsg").textContent="請先填客戶";return}if(!(n>0)){$("mMsg").textContent="請填金額";return}if(mode!=="db"){$("mMsg").textContent="請先登入";return}
-  const id="m"+Date.now()+Math.random().toString(36).slice(2,5);
-  try{await db.collection("monthly").doc(id).set({month:mMonth,customer:c,amt:n,paid:false,ts:Date.now()});
-    if(!allCusts().includes(c)){meta.custs=[...new Set([...(meta.custs||[]),c])];db.doc("meta/book").set(meta).catch(()=>{});drawCusts()}
-    $("mCust").value="";$("mAmt").value="";$("mHint").textContent="";$("mMsg").textContent="";$("mCust").focus()}catch(e){$("mMsg").textContent="新增失敗，請再試一次"}};
+// per customer: one row per month; amount = paper bill typed in, else this app's slips for that month
+let mC="",mUn=[],mDocs=[],mOrd=[];
+const mId=(c,m)=>"m_"+m+"_"+encodeURIComponent(c).replace(/[%.]/g,"_");
+function watchMon(){const c=$("mCust").value.trim();if(c===mC&&mUn.length)return drawMon();mUn.forEach(f=>f());mUn=[];mC=c;mDocs=[];mOrd=[];drawMon();if(!c||!db||mode!=="db")return;
+  mUn.push(db.collection("monthly").where("customer","==",c).onSnapshot(s=>{mDocs=s.docs.map(d=>({id:d.id,...d.data()}));drawMon()},()=>{}));
+  mUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{mOrd=s.docs.map(d=>d.data());drawMon()},()=>{}))}
+$("mCust").addEventListener("change",watchMon);$("mCust").addEventListener("input",()=>{if(!$("mCust").value.trim())watchMon()});
+function drawMon(){const c=mC;$("mBody").hidden=!c;if(!c)return;
+  const auto={};mOrd.forEach(o=>{const m=(o.date||"").slice(0,7);if(m)auto[m]=(auto[m]||0)+(o.total||0)});
+  const dm={};mDocs.forEach(d=>{dm[d.month]=d});
+  const months=[...new Set([...Object.keys(auto),...mDocs.filter(d=>d.amt!=null||d.paid).map(d=>d.month)])].sort().reverse();
+  $("mTitle").textContent=c+" 每個月的帳";
+  $("mList").innerHTML=months.length?months.map(m=>{const d=dm[m]||{},paper=d.amt!=null,amt=paper?d.amt:auto[m]||0,[y,mo]=m.split("-");
+    return `<div class="mrow${d.paid?" paid":""}"><span class="nm">${+y-1911}年${+mo}月<br><span style="font-size:13px;font-weight:500;color:var(--mute)">${paper?"紙本單":"網頁出貨單"}${d.paid&&d.paidDate?"・"+md(d.paidDate)+" 收":""}</span></span><button class="mini" data-ma="${m}" title="改金額">${money(amt)}</button><label class="mpaid"><input type="checkbox" data-mp="${m}"${d.paid?" checked":""}> 已收款</label></div>`}).join(""):'<div class="empty">這位客戶還沒有任何月份，下面可以新增紙本單</div>'}
+async function mSet(m,v){try{await db.collection("monthly").doc(mId(mC,m)).set({customer:mC,month:m,...v},{merge:true});$("mMsg").textContent=""}catch(e){$("mMsg").textContent="儲存失敗，請再試一次"}}
+$("mList").addEventListener("change",e=>{const m=e.target.dataset.mp;if(!m)return;const on=e.target.checked;mSet(m,{paid:on,paidDate:on?today():""})});
+$("mList").addEventListener("click",e=>{const b=e.target.closest("[data-ma]");if(!b)return;const m=b.dataset.ma;
+  const v=prompt(m.replace("-","年")+"月 金額要改成多少？（清空 = 用網頁出貨單的金額）",b.textContent.replace(/[$,]/g,""));if(v===null)return;
+  const t=v.replace(/[$,，\s]/g,"");if(t===""){mSet(m,{amt:null});return}const n=parseFloat(t);if(!(n>=0)){$("mMsg").textContent="金額不對";return}mSet(m,{amt:n})});
+$("mAdd").onclick=async()=>{const m=$("mMon").value,n=parseFloat($("mAmt").value.replace(/[$,，\s]/g,""));
+  if(!mC){$("mMsg").textContent="請先選客戶";return}if(!m){$("mMsg").textContent="請選月份";return}if(!(n>=0)){$("mMsg").textContent="請填金額";return}if(mode!=="db"){$("mMsg").textContent="請先登入";return}
+  await mSet(m,{amt:n});$("mAmt").value=""};
 $("mAmt").addEventListener("keydown",e=>{if(e.key==="Enter")$("mAdd").click()});
-$("mList").addEventListener("change",async e=>{const id=e.target.dataset.mp;if(!id)return;const on=e.target.checked;
-  try{await db.collection("monthly").doc(id).set({paid:on,paidDate:on?today():""},{merge:true})}catch(err){$("mMsg").textContent="儲存失敗，請再試一次";e.target.checked=!on}});
-$("mList").addEventListener("click",async e=>{const b=e.target.closest("[data-md]");if(!b)return;
-  if(!b.dataset.sure){b.dataset.sure=1;b.textContent="確定刪除？";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="刪除"}},3000);return}
-  try{await db.collection("monthly").doc(b.dataset.md).delete()}catch(err){$("mMsg").textContent="刪除失敗，請再試一次"}});
 
 /* ---------- 啟動 ---------- */
 $("oDate").value=today();$("cDate").value=today();{const n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-(n.getDate()>=25?0:1),1);$("mMon").value=p.getFullYear()+"-"+pad(p.getMonth()+1)}{const n=new Date();$("rFrom").value=ymd(new Date(n.getFullYear(),n.getMonth(),1));$("rTo").value=today()}route();drawLines();drawCusts();$("oWk").textContent="（星期"+wk(today())+"）";
