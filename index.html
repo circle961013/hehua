@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 16:44 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 16:51 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -291,7 +291,7 @@ body.padopen{padding-bottom:340px}
   <div class="trips" id="cTrips"></div>
 </section>
 <section id="vReport" hidden>
-  <div class="presets"><button class="mini" data-pre="today">今日</button><button class="mini" data-pre="thisM">本月</button><button class="mini" data-pre="lastM">上月</button><button class="mini danger" id="rClear">清除</button><button class="mini" id="rXls">匯出明細 Excel</button><button class="mini" id="rXlsB">匯出帳單 Excel</button><button class="mini" id="rXlsD">匯出帳單＋對帳單 Excel</button><button class="mini" id="rImpBtn" hidden>匯入舊資料</button><button class="mini" id="rAll">月底結帳（全部客戶）</button><span id="xlsMsg" style="font-size:13px;color:var(--mute);align-self:center"></span></div>
+  <div class="presets"><button class="mini" data-pre="today">今日</button><button class="mini" data-pre="thisM">本月</button><button class="mini" data-pre="lastM">上月</button><button class="mini danger" id="rClear">清除</button><button class="mini" id="rXls">匯出明細</button><button class="mini" id="rXlsB">匯出帳單</button><button class="mini" id="rXlsD">匯出全部</button><button class="mini" id="rImpBtn" hidden>匯入舊資料</button><button class="mini" id="rAll" hidden>月底結帳（全部客戶）</button><span id="xlsMsg" style="font-size:13px;color:var(--mute);align-self:center"></span></div>
   <div class="rep-h">
     <div class="range"><div><label class="f" for="rFrom">從</label><input type="date" id="rFrom"></div><span>～</span><div><label class="f" for="rTo">到</label><input type="date" id="rTo"></div></div>
     <div><label class="f" for="rCust">客戶</label><div class="sg"><input id="rCust" placeholder="輸入客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div></div>
@@ -607,7 +607,7 @@ const exportXls=async(bill,opt={})=>{
       rows.push(["","","","","",H("合計"),N(o.total)].map(x=>x.v===undefined?N(x):x))});
     rows.push([],["","","","","",H("總金額"),N(grand)].map(x=>x.v===undefined?N(x):x));
     sheets.push({name:"明細",rows,cols:[17,10,7,16,7,8,10]})}
-  try{await dl.save({filename:opt.name||`${fc?fc.replace(/[\\/:*?"<>|]/g,""):"全部客戶"} ${monTxt(a,b)}${opt.stmt?" 帳單＋對帳單":bill?" 帳單":" 明細"}.xlsx`,data:makeXlsx(sheets)});m.textContent="已下載，用 Excel 或 Numbers 打開就可以"}
+  try{await dl.save({filename:opt.name||`${fc?fc.replace(/[\\/:*?"<>|]/g,""):"全部客戶"} ${monTxt(a,b)}${opt.stmt?" 全部":bill?" 帳單":" 明細"}.xlsx`,data:makeXlsx(sheets)});m.textContent="已下載，用 Excel 或 Numbers 打開就可以"}
   catch(e){console.error(e);m.textContent="沒有下載成功，請再按一次"}
 };
 const makeXlsx=sheets=>{
