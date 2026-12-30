@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 10:43 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 10:53 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -222,7 +222,7 @@ body.padopen{padding-bottom:340px}
 .crow input{position:absolute;left:8px;top:9px;width:20px;height:20px;min-height:0;margin:0}
 .crow:has(input:checked){border-color:var(--ink);background:var(--peach)}
 .crow .nm{font-weight:900;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.crow .am{font-weight:700;font-size:14px;color:var(--mute)}
-.crow.done{padding-left:8px;cursor:default}.crow.done .mini{background:var(--ink);color:var(--bg);font-weight:900}.crow .mini{min-height:26px;padding:1px 8px;font-size:12px;align-self:flex-start;margin-top:2px}
+.crow.done{padding-left:8px;cursor:default}.tdone{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--soft);font-weight:900;font-size:16px;cursor:pointer}.tdone input{width:22px;height:22px;min-height:0;margin:0}.ord.fin{background:var(--peach)}.crow .mini{min-height:26px;padding:1px 8px;font-size:12px;align-self:flex-start;margin-top:2px}
 .crow.done{opacity:.75;background:var(--peach)}
 .crow .tag{align-self:flex-start;font-size:11px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:8px;padding:2px 8px}
 .trip-bar{position:sticky;bottom:8px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
@@ -781,17 +781,20 @@ function drawCol(){const d=cDay||today();$("cWk").textContent="（星期"+wk(d)+
   const list=[...cOrd].sort((a,b)=>(b.ts||0)-(a.ts||0)),tp=cPay.filter(p=>p.trip),got={};tp.forEach(p=>{if(p.oid)got[p.oid]=p});
   [...cSel].forEach(id=>{if(!list.some(o=>o.id===id)||got[id])cSel.delete(id)});
   $("cList").innerHTML=list.length?list.map(o=>{const add=isAdd(o,cOrd)?` <span class="tag">追加</span>`:"";
-    return got[o.id]?`<div class="crow done"><span class="nm">${esc(o.customer)}${add}</span><span class="tag">${esc(got[o.id].by)}・第${got[o.id].tripNo}趟</span><span class="am">${money(o.total)}</span><button class="mini" data-un="${esc(got[o.id].id)}">✓ 收款完成</button></div>`
+    return got[o.id]?`<div class="crow done"><span class="nm">${esc(o.customer)}${add}</span><span class="tag">${esc(got[o.id].by)}・第${got[o.id].tripNo}趟</span><span class="am">${money(o.total)}</span><button class="mini" data-un="${esc(got[o.id].id)}">取消</button></div>`
     :`<label class="crow"><input type="checkbox" data-c="${esc(o.id)}"${cSel.has(o.id)?" checked":""}><span class="nm">${esc(o.customer)}${add}</span><span class="am">${money(o.total)}</span></label>`}).join(""):'<div class="empty">這天還沒有出貨單</div>';
   const sel=list.filter(o=>cSel.has(o.id)),amt=sel.reduce((t,o)=>t+(o.total||0),0);
   $("cSelTxt").textContent=sel.length?`這趟 ${sel.length} 張${cWho?"・收款："+cWho:"・還沒選收款人員"}`:"這趟還沒勾選";$("cSelAmt").textContent=money(amt);
   $("cSave").disabled=!sel.length||!cWho;$("cSave").textContent=cWho?`出貨收款（${cWho}）`:"先選收款人員";
-  const trips={};tp.forEach(p=>{(trips[p.trip]=trips[p.trip]||{no:p.tripNo,by:p.by,list:[]}).list.push(p)});
-  $("cTrips").innerHTML=Object.values(trips).sort((a,b)=>a.no-b.no).map(t=>`<div class="ord"><div class="ord-top"><b>第${t.no}趟・${esc(t.by)}</b><b class="num">${money(t.list.reduce((s,p)=>s+p.amt,0))}</b></div><div style="color:var(--mute);margin-top:4px">${t.list.sort((a,b)=>(a.ots||0)-(b.ots||0)).map(p=>esc(p.customer)+(p.add?"（追加）":"")+" "+money(p.amt)).join("、")}</div></div>`).join("")||'<div class="empty">還沒有記任何一趟</div>';
+  const trips={};tp.forEach(p=>{(trips[p.trip]=trips[p.trip]||{id:p.trip,no:p.tripNo,by:p.by,list:[]}).list.push(p)});
+  $("cTrips").innerHTML=Object.values(trips).sort((a,b)=>a.no-b.no).map(t=>{const fin=t.list.every(p=>p.fin);return `<div class="ord${fin?" fin":""}"><div class="ord-top"><b>第${t.no}趟・${esc(t.by)}</b><b class="num">${money(t.list.reduce((s,p)=>s+p.amt,0))}</b></div><div style="color:var(--mute);margin-top:4px">${t.list.sort((a,b)=>(a.ots||0)-(b.ots||0)).map(p=>esc(p.customer)+(p.add?"（追加）":"")+" "+money(p.amt)).join("、")}</div><label class="tdone"><input type="checkbox" data-fin="${esc(t.id)}"${fin?" checked":""}> 收款完成</label></div>`}).join("")||'<div class="empty">還沒有記任何一趟</div>';
 }
+$("cTrips").addEventListener("change",async e=>{const t=e.target.dataset.fin;if(!t)return;const on=e.target.checked,bt=db.batch();
+  cPay.filter(p=>p.trip===t).forEach(p=>bt.set(db.collection("collects").doc(p.id),{fin:on},{merge:true}));
+  try{await bt.commit()}catch(err){$("cMsg").textContent="儲存失敗，請再試一次";e.target.checked=!on}});
 $("cList").addEventListener("change",e=>{const c=e.target.dataset.c;if(!c)return;e.target.checked?cSel.add(c):cSel.delete(c);drawCol()});
 $("cList").addEventListener("click",async e=>{const b=e.target.closest("[data-un]");if(!b)return;e.preventDefault();
-  if(!b.dataset.sure){b.dataset.sure=1;b.textContent="改回未收？";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="✓ 收款完成"}},3000);return}
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent="確定取消？";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="取消"}},3000);return}
   try{await db.collection("collects").doc(b.dataset.un).delete()}catch(err){$("cMsg").textContent="取消失敗，請再試一次"}});
 $("cSave").onclick=async()=>{const sel=cOrd.filter(o=>cSel.has(o.id));if(!sel.length||!cWho||mode!=="db")return;
   const trip="t"+Date.now(),no=new Set(cPay.filter(p=>p.trip).map(p=>p.trip)).size+1,bt=db.batch();
