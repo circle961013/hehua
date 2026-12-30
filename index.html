@@ -49,7 +49,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
 .dot.ok{background:#1f9d55}.dot.warn{background:var(--red)}
 .tabs{display:flex;gap:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0 18px;position:sticky;top:6px;z-index:5;background:var(--card)}
-.tabs a{flex:1;text-align:center;padding:11px 8px;font-weight:900;font-size:17px;color:var(--ink);text-decoration:none}
+.tabs a{flex:1;text-align:center;padding:11px 4px;font-weight:900;font-size:16px;white-space:nowrap;color:var(--ink);text-decoration:none}
 .tabs a+a{border-left:2px solid var(--line)}
 .tabs a.on{background:var(--ink);color:var(--bg)}
 </style>
@@ -57,13 +57,13 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 11:02 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 11:08 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
 .ap{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--mute);flex-basis:100%;justify-content:flex-end}.ap input{width:22px;min-height:22px;accent-color:var(--red)}
 #imp{margin-top:16px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px}#imp[hidden]{display:none}#imp textarea{width:100%;min-height:120px;font:14px/1.4 monospace;border:1.5px solid var(--soft);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}</style>
-<nav class="tabs"><a href="#order" id="tOrder">開單</a><a href="#report" id="tReport">結帳</a><a href="#collect" id="tCollect">每日收款</a></nav>
+<nav class="tabs"><a href="#order" id="tOrder">開單</a><a href="#report" id="tReport">結帳</a><a href="#collect" id="tCollect">每日收款</a><a href="#monthly" id="tMonth">每月收款</a></nav>
 
 <style>
 .slip{background:var(--card);border:2px solid var(--line);border-radius:16px}
@@ -230,6 +230,28 @@ body.padopen{padding-bottom:340px}
 .trip-bar button:disabled{opacity:.4}
 .trips .ord{font-size:15px}
 </style>
+<style>
+.mrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.mrow .nm{flex:1;font-weight:900;font-size:17px;min-width:0;overflow-wrap:anywhere}.mrow .am{font-weight:900;font-size:17px}
+.mrow.paid{background:var(--peach)}.mrow.paid .am{color:var(--mute)}
+.mpaid{display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px;cursor:pointer;white-space:nowrap}.mpaid input{width:22px;height:22px;min-height:0;margin:0}
+.mrow .mini{min-height:30px;padding:2px 10px;font-size:13px}
+.mform{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:6px}
+.mfilt{display:flex;gap:6px;margin:12px 0 8px}.mfilt button.on{background:var(--ink);color:var(--bg)}
+</style>
+<section id="vMonth" hidden>
+  <div class="col-h"><div><label class="f" for="mMon">月份</label><input type="month" id="mMon"></div></div>
+  <h2 style="font-size:18px;margin-bottom:8px">新增一筆（紙本單）</h2>
+  <div class="mform">
+    <div><label class="f" for="mCust">客戶</label><div class="sg"><input id="mCust" placeholder="輸入客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div></div>
+    <div><label class="f" for="mAmt">金額</label><input id="mAmt" inputmode="decimal" placeholder="$"></div>
+    <button id="mAdd">新增</button>
+  </div>
+  <p id="mHint" style="font-size:13px;color:var(--mute);min-height:18px"></p>
+  <div class="mfilt"><button class="mini on" data-mf="all">全部</button><button class="mini" data-mf="no">未收款</button><button class="mini" data-mf="yes">已收款</button></div>
+  <div id="mList"></div>
+  <p id="mMsg" style="font-size:14px;color:var(--red);min-height:20px"></p>
+</section>
 <section id="vCollect" hidden>
   <div class="col-h">
     <div><label class="f" for="cDate">收款日期 <b id="cWk" style="color:var(--ink);font-size:15px"></b></label><input type="date" id="cDate"></div>
@@ -761,10 +783,10 @@ function attachSuggest(inp){
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();hl=(hl+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle("hl",i===hl));bs[hl].scrollIntoView({block:"nearest"})}
     else if(e.key==="Enter"){e.preventDefault();pick((bs[hl]||bs[0]).dataset.n)}else if(e.key==="Escape")box.hidden=true});
 }
-attachSuggest($("oCust"));attachSuggest($("rCust"));
+attachSuggest($("oCust"));attachSuggest($("rCust"));attachSuggest($("mCust"));
 
 /* ---------- 分頁 ---------- */
-function route(){const r=location.hash==="#report",cl=location.hash==="#collect";$("vCollect").hidden=!cl;$("tCollect").className=cl?"on":"";if(cl){watchCol();$("vOrder").hidden=$("vOrderList").hidden=$("vReport").hidden=$("vClose").hidden=true;$("tOrder").className=$("tReport").className="";return}if(r){const c=$("oCust").value.trim();if(c){$("rCust").value=c;drawRep()}}$("vOrder").hidden=r;$("vOrderList").hidden=r||!($("oCust").value.trim()||keepCust);$("vReport").hidden=!r;$("vClose").hidden=r;$("tOrder").className=r?"":"on";$("tReport").className=r?"on":""}
+function route(){const r=location.hash==="#report",cl=location.hash==="#collect",mo=location.hash==="#monthly";$("vCollect").hidden=!cl;$("tCollect").className=cl?"on":"";$("vMonth").hidden=!mo;$("tMonth").className=mo?"on":"";if(mo){watchMon();$("vOrder").hidden=$("vOrderList").hidden=$("vReport").hidden=$("vClose").hidden=true;$("tOrder").className=$("tReport").className="";return}if(cl){watchCol();$("vOrder").hidden=$("vOrderList").hidden=$("vReport").hidden=$("vClose").hidden=true;$("tOrder").className=$("tReport").className="";return}if(r){const c=$("oCust").value.trim();if(c){$("rCust").value=c;drawRep()}}$("vOrder").hidden=r;$("vOrderList").hidden=r||!($("oCust").value.trim()||keepCust);$("vReport").hidden=!r;$("vClose").hidden=r;$("tOrder").className=r?"":"on";$("tReport").className=r?"on":""}
 addEventListener("hashchange",route);
 
 /* ---------- 收款 ---------- */
@@ -802,9 +824,33 @@ $("cSave").onclick=async()=>{const sel=cOrd.filter(o=>cSel.has(o.id));if(!sel.le
   $("cSave").disabled=true;
   try{await bt.commit();cSel.clear();$("cMsg").textContent="";drawCol()}catch(e){$("cMsg").textContent="儲存失敗，請再試一次";drawCol()}};
 
+/* ---------- 每月收款 ---------- */
+let mMonth="",mUn=null,mRows=[],mFilt="all";
+function watchMon(){const m=$("mMon").value;if(m===mMonth&&mUn)return drawMon();mUn&&mUn();mUn=null;mMonth=m;mRows=[];drawMon();if(!db||mode!=="db")return;
+  mUn=db.collection("monthly").where("month","==",m).onSnapshot(s=>{mRows=s.docs.map(d=>({id:d.id,...d.data()}));drawMon()},()=>{})}
+$("mMon").onchange=watchMon;
+function drawMon(){const m=mMonth||$("mMon").value,mm=+m.slice(5);
+  const rows=[...mRows].filter(r=>mFilt==="all"||(mFilt==="yes")===!!r.paid).sort((a,b)=>(!!a.paid-!!b.paid)||a.customer.localeCompare(b.customer,"zh-TW"));
+  $("mList").innerHTML=rows.length?rows.map(r=>`<div class="mrow${r.paid?" paid":""}"><span class="nm">${esc(r.customer)}<br><span style="font-size:13px;font-weight:500;color:var(--mute)">${mm}月${r.paid&&r.paidDate?"・"+md(r.paidDate)+" 收":""}</span></span><span class="am">${money(r.amt)}</span><label class="mpaid"><input type="checkbox" data-mp="${esc(r.id)}"${r.paid?" checked":""}> 已收款</label><button class="mini" data-md="${esc(r.id)}">刪除</button></div>`).join(""):`<div class="empty">${mRows.length?"沒有符合的":mm+"月還沒有資料"}</div>`;
+  $("mAdd").textContent=mm+"月 新增"}
+document.querySelector(".mfilt").onclick=e=>{const b=e.target.closest("[data-mf]");if(!b)return;mFilt=b.dataset.mf;document.querySelectorAll(".mfilt button").forEach(x=>x.classList.toggle("on",x===b));drawMon()};
+$("mCust").addEventListener("change",()=>{const c=$("mCust").value.trim(),r=mRows.find(x=>x.customer===c);$("mHint").textContent=r?`${c} 這個月已經有一筆 ${money(r.amt)}，再新增會變成兩筆`:""});
+$("mAdd").onclick=async()=>{const c=$("mCust").value.trim(),n=parseFloat($("mAmt").value.replace(/[$,，\s]/g,""));
+  if(!c){$("mMsg").textContent="請先填客戶";return}if(!(n>0)){$("mMsg").textContent="請填金額";return}if(mode!=="db"){$("mMsg").textContent="請先登入";return}
+  const id="m"+Date.now()+Math.random().toString(36).slice(2,5);
+  try{await db.collection("monthly").doc(id).set({month:mMonth,customer:c,amt:n,paid:false,ts:Date.now()});
+    if(!allCusts().includes(c)){meta.custs=[...new Set([...(meta.custs||[]),c])];db.doc("meta/book").set(meta).catch(()=>{});drawCusts()}
+    $("mCust").value="";$("mAmt").value="";$("mHint").textContent="";$("mMsg").textContent="";$("mCust").focus()}catch(e){$("mMsg").textContent="新增失敗，請再試一次"}};
+$("mAmt").addEventListener("keydown",e=>{if(e.key==="Enter")$("mAdd").click()});
+$("mList").addEventListener("change",async e=>{const id=e.target.dataset.mp;if(!id)return;const on=e.target.checked;
+  try{await db.collection("monthly").doc(id).set({paid:on,paidDate:on?today():""},{merge:true})}catch(err){$("mMsg").textContent="儲存失敗，請再試一次";e.target.checked=!on}});
+$("mList").addEventListener("click",async e=>{const b=e.target.closest("[data-md]");if(!b)return;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent="確定刪除？";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="刪除"}},3000);return}
+  try{await db.collection("monthly").doc(b.dataset.md).delete()}catch(err){$("mMsg").textContent="刪除失敗，請再試一次"}});
+
 /* ---------- 啟動 ---------- */
-$("oDate").value=today();$("cDate").value=today();{const n=new Date();$("rFrom").value=ymd(new Date(n.getFullYear(),n.getMonth(),1));$("rTo").value=today()}route();drawLines();drawCusts();$("oWk").textContent="（星期"+wk(today())+"）";
-function start(){watchDay();watchRep();checkSave();if(location.hash==="#collect")watchCol()}
+$("oDate").value=today();$("cDate").value=today();{const n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-(n.getDate()>=25?0:1),1);$("mMon").value=p.getFullYear()+"-"+pad(p.getMonth()+1)}{const n=new Date();$("rFrom").value=ymd(new Date(n.getFullYear(),n.getMonth(),1));$("rTo").value=today()}route();drawLines();drawCusts();$("oWk").textContent="（星期"+wk(today())+"）";
+function start(){watchDay();watchRep();checkSave();if(location.hash==="#collect")watchCol();if(location.hash==="#monthly")watchMon()}
 firebase.initializeApp({apiKey:"AIzaSyBV7mfNOanTmAo6I3mcbONy_b0QSX7CKEg",authDomain:"hehua-6d6fc.firebaseapp.com",projectId:"hehua-6d6fc",storageBucket:"hehua-6d6fc.firebasestorage.app",messagingSenderId:"214248484559",appId:"1:214248484559:web:cd868f3a3effdb32d811ba"});
 const auth=firebase.auth();
 db=firebase.firestore();
