@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 09:44 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 09:45 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -182,7 +182,7 @@ body.padopen{padding-bottom:340px}
 <section id="vClose" class="day"><button id="closeBtn" style="width:100%">關店：今天的單全部匯出 Excel</button><p id="closeMsg" style="font-size:14px;color:var(--mute);margin-top:6px">把這天所有客戶的單下載成一個檔案備份，也會檢查是不是都上傳到雲端了。</p></section>
 <section id="vOrderList" class="day">
   <label class="baltog" id="balTog" hidden><input type="checkbox" id="balOn"> 顯示這位客戶的累積金額</label>
-  <div class="bal" id="bal" hidden><div class="bal-h"><div><span id="balLbl">累積未付</span><b id="balAmt" class="num">$0</b></div><button class="mini" id="payBtn">沖銷（收款）</button></div><p id="balSub"></p><div id="payList"></div></div>
+  <div class="bal" id="bal" hidden><div class="bal-h"><div><span id="balLbl">累積未付</span><b id="balAmt" class="num">$0</b></div><button class="mini" id="payBtn">已付（收款）</button></div><p id="balSub"></p><div id="payList"></div></div>
   <h2 id="dayTitle">今天的出貨</h2>
   <div id="dayList"></div>
 </section>
@@ -406,9 +406,9 @@ function watchBal(c){if(c===balC)return;balUn.forEach(f=>f());balUn=[];balC=c;ba
 function drawBal(){const c=balC,on=!!c&&(meta.balCusts||[]).includes(c);$("balTog").hidden=!c;$("balOn").checked=on;$("bal").hidden=!on;if(!on)return;
   const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0),due=A-B;
   $("balLbl").textContent=c+" 累積未付";$("balAmt").textContent=money(due);
-  $("balSub").textContent=`出貨總額 ${money(A)}（${balOrd.length} 張）－ 已沖銷 ${money(B)}`;
+  $("balSub").textContent=`出貨總額 ${money(A)}（${balOrd.length} 張）－ 已付 ${money(B)}`;
   const ps=[...balPay].sort((a,b)=>b.ts-a.ts).slice(0,5);
-  $("payList").innerHTML=ps.map(p=>`<div class="pay"><span>${p.date.replace(/-/g,"/")}（${wk(p.date)}）沖銷 <b>${money(p.amt)}</b>${p.note?"・"+esc(p.note):""}</span><button class="mini" data-dp="${esc(p.id)}">刪除</button></div>`).join("")+(balPay.length>5?`<p>只顯示最近 5 筆，共 ${balPay.length} 筆</p>`:"")}
+  $("payList").innerHTML=ps.map(p=>`<div class="pay"><span>${p.date.replace(/-/g,"/")}（${wk(p.date)}）已付 <b>${money(p.amt)}</b>${p.note?"・"+esc(p.note):""}</span><button class="mini" data-dp="${esc(p.id)}">刪除</button></div>`).join("")+(balPay.length>5?`<p>只顯示最近 5 筆，共 ${balPay.length} 筆</p>`:"")}
 $("balOn").onchange=async()=>{const c=balC;if(!c)return;const on=$("balOn").checked;
   meta.balCusts=(meta.balCusts||[]).filter(x=>x!==c);if(on)meta.balCusts.push(c);drawBal();
   try{await db.doc("meta/book").set(meta)}catch(e){msg("儲存失敗，請再試一次")}};
@@ -417,10 +417,10 @@ $("payBtn").onclick=async()=>{const c=balC;if(!c)return;if(mode!=="db"){msg("請
   const v=prompt(c+" 這次收了多少錢？（目前累積未付 "+money(A-B)+"）","");if(v===null)return;
   const n=parseFloat(String(v).replace(/[$,，\s]/g,""));if(!(n>0)){msg("金額要大於 0");return}
   const id="p"+Date.now()+Math.random().toString(36).slice(2,6),d=today();
-  try{await db.collection("pays").doc(id).set({customer:c,date:d,amt:n,ts:Date.now()});msg("已沖銷 "+c+" "+money(n))}catch(e){msg("沖銷失敗，請再試一次")}};
+  try{await db.collection("pays").doc(id).set({customer:c,date:d,amt:n,ts:Date.now()});msg("已付 "+c+" "+money(n))}catch(e){msg("已付儲存失敗，請再試一次")}};
 $("payList").addEventListener("click",async e=>{const b=e.target.closest("[data-dp]");if(!b)return;
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent="確定刪除？";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="刪除"}},3000);return}
-  try{await db.collection("pays").doc(b.dataset.dp).delete();msg("已刪除這筆沖銷")}catch(err){msg("刪除失敗，請再試一次")}});
+  try{await db.collection("pays").doc(b.dataset.dp).delete();msg("已刪除這筆已付")}catch(err){msg("刪除失敗，請再試一次")}});
 function drawDay(){
   const d=$("oDate").value||today(),c=$("oCust").value.trim()||keepCust,list=c?dayOrders.filter(o=>o.date===d&&o.customer===c).sort((a,b)=>b.ts-a.ts):[];
   $("vOrderList").hidden=!c||location.hash==="#report";
