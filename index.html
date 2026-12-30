@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 13:53 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 14:01 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -123,6 +123,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 <style>
 .pred{background:var(--card);border:1.5px solid var(--soft);border-radius:14px;padding:10px 12px;margin-bottom:14px;zoom:1.25}
 .pred summary{font-weight:900;font-size:16px;cursor:pointer;list-style:none}.pred summary::-webkit-details-marker{display:none}
+.pred summary{display:flex;justify-content:space-between;align-items:center;gap:8px}.pbtn{flex:none;font-size:14px;border:1.5px solid var(--ink);border-radius:999px;padding:3px 12px}.pred[open] .pbtn::after{content:"收起 ▲"}.pred:not([open]) .pbtn::after{content:"打開 ▼"}
 .pred summary small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px}
 .pred-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pred-l button{display:flex;flex-direction:column;align-items:flex-start;border:1.5px solid var(--soft);border-radius:10px;padding:5px 10px;background:var(--bg);min-height:0;text-align:left}
@@ -130,7 +131,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 .pred-l button.wk{border-color:var(--ink)}
 </style>
 <section id="vOrder">
-  <details class="pred" id="pred" open><summary>今天可能還會叫貨 <small id="predN"></small></summary><div class="pred-l" id="predL"></div></details>
+  <details class="pred" id="pred" open><summary><span class="pt">今天可能還會叫貨 <small id="predN"></small></span><span class="pbtn"></span></summary><div class="pred-l" id="predL"></div></details>
   <div class="slip">
     <div class="slip-h">
       <div><label class="f" for="oDate">出貨日期 <b id="oWk" style="color:var(--ink);font-size:15px"></b></label><input type="date" id="oDate"></div>
