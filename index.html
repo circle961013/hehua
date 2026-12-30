@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 12:07 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 13:53 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -120,7 +120,17 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
   .lines td.c-p input{min-width:0}
 }
 </style>
+<style>
+.pred{background:var(--card);border:1.5px solid var(--soft);border-radius:14px;padding:10px 12px;margin-bottom:14px;zoom:1.25}
+.pred summary{font-weight:900;font-size:16px;cursor:pointer;list-style:none}.pred summary::-webkit-details-marker{display:none}
+.pred summary small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px}
+.pred-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pred-l button{display:flex;flex-direction:column;align-items:flex-start;border:1.5px solid var(--soft);border-radius:10px;padding:5px 10px;background:var(--bg);min-height:0;text-align:left}
+.pred-l button b{font-size:15px}.pred-l button span{font-size:11px;color:var(--mute);font-weight:500}
+.pred-l button.wk{border-color:var(--ink)}
+</style>
 <section id="vOrder">
+  <details class="pred" id="pred" open><summary>今天可能還會叫貨 <small id="predN"></small></summary><div class="pred-l" id="predL"></div></details>
   <div class="slip">
     <div class="slip-h">
       <div><label class="f" for="oDate">出貨日期 <b id="oWk" style="color:var(--ink);font-size:15px"></b></label><input type="date" id="oDate"></div>
@@ -456,7 +466,7 @@ function drawCusts(){
 function watchDay(){
   const d=$("oDate").value||today(),m=d.slice(0,7);$("oWk").textContent="（星期"+wk(d)+"）";
   
-  if(m!==dayMonth||!unsubDay){unsubDay&&unsubDay();dayMonth=m;unsubDay=sub(m,o=>{dayOrders=o;drawDay();drawCusts()})}else drawDay();
+  if(m!==dayMonth||!unsubDay){unsubDay&&unsubDay();dayMonth=m;unsubDay=sub(m,o=>{dayOrders=o;drawDay();drawCusts();drawPred()})}else drawDay();
 }
 function isAdd(o,pool){return pool.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)}
 const ADD=`<span class="addtag">追加</span>`;
@@ -497,7 +507,7 @@ function drawDay(){
   $("dayTitle").innerHTML=`${esc(c)}　${d===today()?"今天":md(d)}（${wk(d)}）的出貨 <span id="dayTot"></span>`;
   const t=$("dayTot");if(t)t.textContent=list.length?`${list.length} 張・${money(list.reduce((s,o)=>s+o.total,0))}`:"";
 }
-$("oDate").addEventListener("change",watchDay);
+$("oDate").addEventListener("change",()=>{watchDay();drawPred()});
 document.addEventListener("click",async e=>{
   const ed=e.target.closest("[data-ed]"),del=e.target.closest("[data-del]");
   if(ed){const o=[...dayOrders,...repOrders].find(x=>x.id===ed.dataset.ed);if(!o)return;
@@ -854,6 +864,31 @@ $("cSave").onclick=async()=>{const sel=cOrd.filter(o=>cSel.has(o.id));if(!sel.le
   $("cSave").disabled=true;
   try{await bt.commit();cSel.clear();$("cMsg").textContent="";drawCol()}catch(e){$("cMsg").textContent="儲存失敗，請再試一次";drawCol()}};
 
+/* ---------- 預測今天會叫貨的客戶 ---------- */
+// from the last 8 weeks: regulars (same weekday most weeks) and everyone else by their usual gap in days; listed in their usual order of the day
+let predOrd=[],predUn=null;
+function watchPred(){if(predUn||!db)return;const d=new Date();d.setDate(d.getDate()-56);
+  predUn=db.collection("orders").where("date",">=",ymd(d)).onSnapshot(s=>{predOrd=s.docs.map(x=>x.data());drawPred()},()=>{})}
+function drawPred(){const t=$("oDate").value||today(),T=new Date(t+"T00:00:00"),W=T.getDay();
+  const by={};predOrd.forEach(o=>{if(o.date>t)return;(by[o.customer]=by[o.customer]||[]).push(o)});
+  const done=new Set(dayOrders.filter(o=>o.date===t).map(o=>o.customer)),rm=new Set(meta.removed||[]),out=[];
+  Object.entries(by).forEach(([c,l])=>{if(done.has(c)||rm.has(c))return;
+    const days=[...new Set(l.filter(o=>o.date<t).map(o=>o.date))].sort();if(days.length<2)return;
+    const dt=s=>new Date(s+"T00:00:00"),since=Math.round((T-dt(days[days.length-1]))/864e5);
+    let wkHit=0,wkN=0;for(let k=1;k<=4;k++){const x=new Date(T);x.setDate(x.getDate()-7*k);if(dt(days[0])>x)break;wkN++;if(days.includes(ymd(x)))wkHit++}
+    const gaps=days.slice(1).map((d,i)=>Math.round((dt(d)-dt(days[i]))/864e5)),gap=gaps.reduce((a,b)=>a+b,0)/gaps.length;
+    let why="";if(wkN>=2&&wkHit>=Math.max(2,Math.ceil(wkN*0.6)))why="wk";else if(since>=Math.max(1,Math.round(gap)-0)&&since<=gap*3+2)why="gap";
+    if(!why)return;
+    const first={};l.forEach(o=>{if(first[o.date]==null||o.ts<first[o.date])first[o.date]=o.ts});
+    const mins=Object.values(first).map(ts=>{const x=new Date(ts);return x.getHours()*60+x.getMinutes()}).sort((a,b)=>a-b),med=mins[Math.floor(mins.length/2)];
+    out.push({c,why,since,gap,med})});
+  out.sort((a,b)=>a.med-b.med);
+  const hm=m=>Math.floor(m/60)+":"+String(m%60).padStart(2,"0");
+  $("predN").textContent=out.length?`${out.length} 家，照平常開單的順序`:"目前沒有";
+  $("predL").innerHTML=out.map(x=>`<button type="button" class="${x.why}" data-pc="${esc(x.c)}"><b>${esc(x.c)}</b><span>${x.why==="wk"?"常在星期"+"日一二三四五六"[W]:"約"+Math.max(1,Math.round(x.gap))+"天一次・上次"+x.since+"天前"}・${hm(x.med)}</span></button>`).join("")}
+$("predL").onclick=e=>{const b=e.target.closest("[data-pc]");if(!b)return;const c=$("oCust");c.value=b.dataset.pc;c.dispatchEvent(new Event("input",{bubbles:true}));c.dispatchEvent(new Event("change",{bubbles:true}));$("picker").scrollIntoView({behavior:"smooth",block:"start"})};
+$("pred").addEventListener("toggle",()=>localStorage.setItem("predOpen",$("pred").open?"1":"0"));if(localStorage.getItem("predOpen")==="0")$("pred").open=false;
+
 /* ---------- 每月收款 ---------- */
 // per customer: one row per month; amount = paper bill typed in, else this app's slips for that month
 let mC="",mUn=[],mDocs=[],mOrd=[];
@@ -885,7 +920,7 @@ $("mAmt").addEventListener("keydown",e=>{if(e.key==="Enter")$("mAdd").click()});
 
 /* ---------- 啟動 ---------- */
 $("oDate").value=today();$("cDate").value=today();{const n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-(n.getDate()>=25?0:1),1);$("mMon").value=p.getFullYear()+"-"+pad(p.getMonth()+1)}{const n=new Date();$("rFrom").value=ymd(new Date(n.getFullYear(),n.getMonth(),1));$("rTo").value=today()}route();drawLines();drawCusts();$("oWk").textContent="（星期"+wk(today())+"）";
-function start(){watchDay();watchRep();checkSave();if(location.hash==="#collect")watchCol();if(location.hash==="#monthly")watchMon()}
+function start(){watchPred();watchDay();watchRep();checkSave();if(location.hash==="#collect")watchCol();if(location.hash==="#monthly")watchMon()}
 firebase.initializeApp({apiKey:"AIzaSyBV7mfNOanTmAo6I3mcbONy_b0QSX7CKEg",authDomain:"hehua-6d6fc.firebaseapp.com",projectId:"hehua-6d6fc",storageBucket:"hehua-6d6fc.firebasestorage.app",messagingSenderId:"214248484559",appId:"1:214248484559:web:cd868f3a3effdb32d811ba"});
 const auth=firebase.auth();
 db=firebase.firestore();
