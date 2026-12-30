@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 10:29 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 10:32 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -236,7 +236,6 @@ body.padopen{padding-bottom:340px}
   <p id="cMsg" style="font-size:14px;color:var(--red);min-height:20px"></p>
   <h2 style="font-size:18px;margin:14px 0 8px">這天的每一趟</h2>
   <div class="trips" id="cTrips"></div>
-  <div class="big" id="cSum" style="margin-top:12px"></div>
 </section>
 <section id="vReport" hidden>
   <div class="presets"><button class="mini" data-pre="today">今日</button><button class="mini" data-pre="thisM">本月</button><button class="mini" data-pre="lastM">上月</button><button class="mini" data-pre="half">近半年</button><button class="mini danger" id="rClear">清除</button><button class="mini" id="rXls">匯出明細 Excel</button><button class="mini" id="rXlsB">匯出帳單 Excel</button><button class="mini" id="rImpBtn" hidden>匯入舊資料</button><button class="mini" id="rAll">月底結帳（全部客戶）</button><span id="xlsMsg" style="font-size:13px;color:var(--mute);align-self:center"></span></div>
@@ -431,7 +430,7 @@ function orderCard(o,withEdit){
 let balC=null,balUn=[],balOrd=[],balPay=[];
 function watchBal(c){if(c===balC)return;balUn.forEach(f=>f());balUn=[];balC=c;balOrd=[];balPay=[];drawBal();if(!c||!db)return;
   balUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{balOrd=s.docs.map(d=>d.data());drawBal()},()=>{}));
-  balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()}));drawBal()},()=>{}))}
+  balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.trip);drawBal()},()=>{}))}
 function drawBal(){const c=balC,on=!!c&&(meta.balCusts||[]).includes(c);$("balTog").hidden=!c;$("balOn").checked=on;$("bal").hidden=!on;if(!on)return;
   const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0),due=A-B;
   $("balLbl").textContent=c+" 累積未付";$("balAmt").textContent=money(due);
@@ -769,7 +768,7 @@ $("cWho").innerHTML=WHO.map(w=>`<button type="button" data-w="${w}">${w}</button
 $("cWho").onclick=e=>{const b=e.target.closest("[data-w]");if(!b)return;cWho=cWho===b.dataset.w?"":b.dataset.w;drawCol()};
 function watchCol(){const d=$("cDate").value||today();if(d===cDay&&cUn.length)return drawCol();cUn.forEach(f=>f());cUn=[];cDay=d;cOrd=[];cPay=[];cSel.clear();drawCol();if(!db||mode!=="db")return;
   cUn.push(db.collection("orders").where("date","==",d).onSnapshot(s=>{cOrd=s.docs.map(x=>x.data());drawCol()},()=>{}));
-  cUn.push(db.collection("pays").where("date","==",d).onSnapshot(s=>{cPay=s.docs.map(x=>({id:x.id,...x.data()}));drawCol()},()=>{}))}
+  cUn.push(db.collection("collects").where("date","==",d).onSnapshot(s=>{cPay=s.docs.map(x=>({id:x.id,...x.data()}));drawCol()},()=>{}))}
 $("cDate").onchange=watchCol;
 function drawCol(){const d=cDay||today();$("cWk").textContent="（星期"+wk(d)+"）";
   $("cWho").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.w===cWho));
@@ -784,17 +783,15 @@ function drawCol(){const d=cDay||today();$("cWk").textContent="（星期"+wk(d)+
   $("cSave").disabled=!sel.length||!cWho;$("cSave").textContent=cWho?`記為已收（${cWho}）`:"先選收款人員";
   const trips={};tp.forEach(p=>{(trips[p.trip]=trips[p.trip]||{no:p.tripNo,by:p.by,list:[]}).list.push(p)});
   $("cTrips").innerHTML=Object.values(trips).sort((a,b)=>a.no-b.no).map(t=>`<div class="ord"><div class="ord-top"><b>第${t.no}趟・${esc(t.by)}</b><b class="num">${money(t.list.reduce((s,p)=>s+p.amt,0))}</b></div><div style="color:var(--mute);margin-top:4px">${t.list.map(p=>esc(p.customer)+" "+money(p.amt)).join("、")}</div></div>`).join("")||'<div class="empty">還沒有記任何一趟</div>';
-  const all=names.reduce((t,n)=>t+by[n],0),done=names.reduce((t,n)=>t+Math.min(by[n],paid[n]||0),0);
-  const per={};tp.forEach(p=>per[p.by]=(per[p.by]||0)+p.amt);
-  $("cSum").innerHTML=`<div><div style="font-size:14px;opacity:.8">這天出貨 ${money(all)}</div><b style="font-size:24px">已收 ${money(done)}</b><div style="font-size:15px;margin-top:4px">未收 ${money(all-done)}（${names.filter(n=>rem(n)>0).length} 家）</div></div><div style="font-size:14px;text-align:right">${Object.entries(per).map(([w,v])=>esc(w)+" "+money(v)).join("<br>")}</div>`}
+}
 $("cList").addEventListener("change",e=>{const c=e.target.dataset.c;if(!c)return;e.target.checked?cSel.add(c):cSel.delete(c);drawCol()});
 $("cList").addEventListener("click",async e=>{const b=e.target.closest("[data-un]");if(!b)return;e.preventDefault();
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent="確定取消？";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="取消"}},3000);return}
-  try{await db.collection("pays").doc(b.dataset.un).delete()}catch(err){$("cMsg").textContent="取消失敗，請再試一次"}});
+  try{await db.collection("collects").doc(b.dataset.un).delete()}catch(err){$("cMsg").textContent="取消失敗，請再試一次"}});
 $("cSave").onclick=async()=>{const sel=[...cSel];if(!sel.length||!cWho||mode!=="db")return;
   const by={},pd={};cOrd.forEach(o=>{by[o.customer]=(by[o.customer]||0)+(o.total||0)});cPay.filter(p=>p.trip).forEach(p=>pd[p.customer]=(pd[p.customer]||0)+p.amt);
   const trip="t"+Date.now(),no=new Set(cPay.filter(p=>p.trip).map(p=>p.trip)).size+1,bt=db.batch();
-  sel.forEach((n,i)=>bt.set(db.collection("pays").doc("p"+Date.now()+i+Math.random().toString(36).slice(2,5)),{customer:n,date:cDay,amt:by[n]-(pd[n]||0),ts:Date.now(),by:cWho,trip,tripNo:no,note:cWho+" 第"+no+"趟"}));
+  sel.forEach((n,i)=>bt.set(db.collection("collects").doc("c"+Date.now()+i+Math.random().toString(36).slice(2,5)),{customer:n,date:cDay,amt:by[n]-(pd[n]||0),ts:Date.now(),by:cWho,trip,tripNo:no,note:cWho+" 第"+no+"趟"}));
   $("cSave").disabled=true;
   try{await bt.commit();cSel.clear();$("cMsg").textContent="";drawCol()}catch(e){$("cMsg").textContent="儲存失敗，請再試一次";drawCol()}};
 
