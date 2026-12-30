@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 16:17 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 16:22 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -291,7 +291,7 @@ body.padopen{padding-bottom:340px}
   <div class="trips" id="cTrips"></div>
 </section>
 <section id="vReport" hidden>
-  <div class="presets"><button class="mini" data-pre="today">今日</button><button class="mini" data-pre="thisM">本月</button><button class="mini" data-pre="lastM">上月</button><button class="mini danger" id="rClear">清除</button><button class="mini" id="rXls">匯出明細 Excel</button><button class="mini" id="rXlsB">匯出帳單 Excel</button><button class="mini" id="rImpBtn" hidden>匯入舊資料</button><button class="mini" id="rAll">月底結帳（全部客戶）</button><span id="xlsMsg" style="font-size:13px;color:var(--mute);align-self:center"></span></div>
+  <div class="presets"><button class="mini" data-pre="today">今日</button><button class="mini" data-pre="thisM">本月</button><button class="mini" data-pre="lastM">上月</button><button class="mini danger" id="rClear">清除</button><button class="mini" id="rXls">匯出明細 Excel</button><button class="mini" id="rXlsB">匯出帳單 Excel</button><button class="mini" id="rXlsD">匯出對帳單 Excel</button><button class="mini" id="rImpBtn" hidden>匯入舊資料</button><button class="mini" id="rAll">月底結帳（全部客戶）</button><span id="xlsMsg" style="font-size:13px;color:var(--mute);align-self:center"></span></div>
   <div class="rep-h">
     <div class="range"><div><label class="f" for="rFrom">從</label><input type="date" id="rFrom"></div><span>～</span><div><label class="f" for="rTo">到</label><input type="date" id="rTo"></div></div>
     <div><label class="f" for="rCust">客戶</label><div class="sg"><input id="rCust" placeholder="輸入客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div></div>
@@ -573,7 +573,18 @@ const exportXls=async(bill,opt={})=>{
     cs.forEach(c=>{let v1=0,v2=0;list.filter(o=>o.customer===c).forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);t1+=v1;t2+=v2;rows.push([N(c),N(v1||""),N(v2||""),N(v1+v2)])});
     rows.push([H("共 "+cs.length+" 位客戶"),N(t1),N(t2),N(t1+t2)]);
     sheets.push({name:"總表",rows,cols:[16,12,10,12],merge:["A1:D1","A2:D2"]})}
-  if(bill){
+  if(opt.stmt){
+    const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);
+    const roc=y1===y2&&m1===m2?`${y1-1911}年${m1}月`:y1===y2?`${y1-1911}年${m1}-${m2}月`:`${y1-1911}年${m1}月-${y2-1911}年${m2}月`;
+    const rd=d=>{const[y,mm,dd]=d.split("-").map(Number);return `${y-1911}/${String(mm).padStart(2,"0")}/${String(dd).padStart(2,"0")}`};
+    [...new Set(list.map(o=>o.customer))].forEach(c=>{const os=list.filter(o=>o.customer===c);let tot=0;
+      const rows=[[T("禾華食品 對帳單"),T(""),T(""),T(""),T("")],[N("客戶："+c),N(""),N(""),C(roc,5),C("",5)],[H("日期"),H("品項"),H("數量"),H("單價"),H("金額")]];
+      os.forEach(o=>{const add=isAdd2(o);tot+=o.total;
+        o.items.forEach((i,k)=>rows.push([C(k?"":rd(o.date)+(add?" 追加":""),k?0:4),N(i.name+(i.up?"（漲價）":"")),N(i.qty),N(i.price),N(i.amt)]));
+        rows.push([N(""),N(""),N(""),H("小計"),N(o.total)])});
+      rows.push([H("總金額"),N(""),N(""),N(""),N(tot)]);
+      sheets.push({name:c,rows,cols:[16,16,8,8,12],merge:["A1:E1","D2:E2"]})})}
+  else if(bill){
     const days=[];for(let d=new Date(a+"T00:00:00");ymd(d)<=b;d.setDate(d.getDate()+1))days.push(ymd(d));
     const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);
     const roc=y1===y2&&m1===m2?`${y1-1911}年${m1}月`:y1===y2?`${y1-1911}年${m1}-${m2}月`:`${y1-1911}年${m1}月-${y2-1911}年${m2}月`;
@@ -590,7 +601,7 @@ const exportXls=async(bill,opt={})=>{
       rows.push(["","","","","",H("合計"),N(o.total)].map(x=>x.v===undefined?N(x):x))});
     rows.push([],["","","","","",H("總金額"),N(grand)].map(x=>x.v===undefined?N(x):x));
     sheets.push({name:"明細",rows,cols:[17,10,7,16,7,8,10]})}
-  try{await dl.save({filename:opt.name||`${fc?fc.replace(/[\\/:*?"<>|]/g,""):"全部客戶"} ${monTxt(a,b)}${bill?" 帳單":" 明細"}.xlsx`,data:makeXlsx(sheets)});m.textContent="已下載，用 Excel 或 Numbers 打開就可以"}
+  try{await dl.save({filename:opt.name||`${fc?fc.replace(/[\\/:*?"<>|]/g,""):"全部客戶"} ${monTxt(a,b)}${opt.stmt?" 對帳單":bill?" 帳單":" 明細"}.xlsx`,data:makeXlsx(sheets)});m.textContent="已下載，用 Excel 或 Numbers 打開就可以"}
   catch(e){console.error(e);m.textContent="沒有下載成功，請再按一次"}
 };
 const makeXlsx=sheets=>{
@@ -621,7 +632,7 @@ const makeXlsx=sheets=>{
   const cl=cent.reduce((s,x)=>s+x.length,0),n=Object.keys(files).length;
   const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(n),...u16(n),...u32(cl),...u32(off),...u16(0)]);
   return new Blob([...parts,...cent,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})};
-$("rXls").onclick=()=>exportXls(false);$("rXlsB").onclick=()=>exportXls(true);
+$("rXls").onclick=()=>exportXls(false);$("rXlsD").onclick=()=>exportXls(false,{stmt:true});$("rXlsB").onclick=()=>exportXls(true);
 $("rAll").onclick=()=>{const a=$("rFrom").value,b=$("rTo").value;exportXls(true,{all:true,title:"禾華食品 月底結帳總表",name:`全部客戶 ${a&&b?monTxt(a,b):""} 月底結帳.xlsx`})};
 $("closeBtn").onclick=async()=>{const d=$("oDate").value||today(),m=$("closeMsg");
   if(!dayOrders.some(o=>o.date===d)){m.textContent="這天還沒有單";return}
