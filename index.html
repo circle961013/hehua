@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 10:16 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 10:22 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -658,6 +658,7 @@ function passPrint(body){
   const html=("<style>"+PCSS+"</style>"+d.innerHTML.replace(/\s+/g," ").replace(/> </g,"><").replace(/ class="(n|n b|d|b|day)"/g,"").replace(/class="(\w+)"/g,"class=$1")).replace(/%/g,"％");
   const u="starpassprnt://v1/print/nopreview?size=3&html="+encodeURIComponent(html)+"&back="+encodeURIComponent(location.href.split("#")[0]+"#order");
   try{$("pvNote").textContent="已傳給出單機"}catch(e){}
+  if(dueMark&&dueMark.ids.length&&db&&/class="?due/.test(body))dueMark.ids.forEach(id=>db.collection("pays").doc(id).set({ord:dueMark.oid},{merge:true}).catch(()=>{}));dueMark=null;
   location.href=u;
 }
 function orderBody(o){
@@ -666,15 +667,18 @@ function orderBody(o){
 <tfoot><tr><td colspan="3" class="n">總金額</td><td class="n b">${money(o.total)}</td></tr></tfoot></table>${dueTxt(o)}`;
 }
 // running balance for ticked customers, counting this order once
+let dueMark=null;
 function dueTxt(o){if(!(meta.balCusts||[]).includes(o.customer)||balC!==o.customer)return "";
   // as of this order: earlier orders and earlier days' payments, then this order and this day's payments
   const before=x=>x.id!==o.id&&(x.date<o.date||(x.date===o.date&&(x.ts||0)<(o.ts||Date.now())));
   // a same-day payment belongs to the last order saved before it (else the day's first), so a 追加 slip doesn't repeat it
   const day=[...balOrd.filter(x=>x.date===o.date&&x.id!==o.id),o].sort((a,b)=>(a.ts||0)-(b.ts||0)),me=day.indexOf(o);
-  const owner=x=>{let k=0;day.forEach((d,i)=>{if((d.ts||0)<(x.ts||0))k=i});return k};
+  // owner: the slip it was printed on; else the first order saved after it; else the day's last order
+  const owner=x=>{const st=day.findIndex(d=>d.id===x.ord);if(st>=0)return st;const k=day.findIndex(d=>(d.ts||0)>(x.ts||0));return k>=0?k:day.length-1};
   const tp=balPay.filter(x=>x.date===o.date),sum=l=>l.reduce((t,x)=>t+(x.amt||0),0);
   const prev=balOrd.filter(before).reduce((t,x)=>t+(x.total||0),0)-sum(balPay.filter(x=>x.date<o.date))-sum(tp.filter(x=>owner(x)<me));
   const P=sum(tp.filter(x=>owner(x)===me));
+  dueMark={oid:o.id,ids:tp.filter(x=>owner(x)===me&&!x.ord).map(x=>x.id)};
   const row=(l,v,neg)=>`<p class="due"><b class="r">${neg?"-":""}${money(v)}</b>${l}</p>`;
   return row("截至上次金額",prev)+(P?row("今日已付",P,1):"")+row("累積未付",prev+(o.total||0)-P)}
 addEventListener("keydown",e=>{if(e.key==="Escape")$("pv").hidden=true});
