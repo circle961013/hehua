@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 16:38 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 16:44 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -568,7 +568,7 @@ const exportXls=async(bill,opt={})=>{
   const isAdd2=o=>pool.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
   const grand=list.reduce((s,o)=>s+o.total,0),sheets=[];
   const C=(v,st)=>({v,st:st||0}),H=v=>C(v,2),T=v=>C(v,3),N=v=>C(v,1);
-  if(opt.all){const cs=[...new Set(list.map(o=>o.customer))];let t1=0,t2=0;
+  if(opt.all||opt.stmt&&!fc){const cs=[...new Set(list.map(o=>o.customer))];let t1=0,t2=0;
     const rows=[[T(opt.title||"禾華食品 客戶總表"),T(""),T(""),T("")],[N("期間："+a.replace(/-/g,"/")+(a===b?"":" ～ "+b.replace(/-/g,"/"))),N(""),N(""),N("")],[H("客戶"),H("金額"),H("追加"),H("合計")]];
     cs.forEach(c=>{let v1=0,v2=0;list.filter(o=>o.customer===c).forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);t1+=v1;t2+=v2;rows.push([N(c),N(v1||""),N(v2||""),N(v1+v2)])});
     rows.push([H("共 "+cs.length+" 位客戶"),N(t1),N(t2),N(t1+t2)]);
@@ -638,7 +638,7 @@ const makeXlsx=sheets=>{
   const cl=cent.reduce((s,x)=>s+x.length,0),n=Object.keys(files).length;
   const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(n),...u16(n),...u32(cl),...u32(off),...u16(0)]);
   return new Blob([...parts,...cent,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})};
-$("rXls").onclick=()=>exportXls(false);$("rXlsD").onclick=()=>exportXls(false,{stmt:true});$("rXlsB").onclick=()=>exportXls(true);
+$("rXls").onclick=()=>exportXls(false);$("rXlsD").onclick=()=>exportXls(false,{stmt:true,title:"禾華食品 月底結帳總表"});$("rXlsB").onclick=()=>exportXls(true);
 $("rAll").onclick=()=>{const a=$("rFrom").value,b=$("rTo").value;exportXls(true,{all:true,title:"禾華食品 月底結帳總表",name:`全部客戶 ${a&&b?monTxt(a,b):""} 月底結帳.xlsx`})};
 $("closeBtn").onclick=async()=>{const d=$("oDate").value||today(),m=$("closeMsg");
   if(!dayOrders.some(o=>o.date===d)){m.textContent="這天還沒有單";return}
