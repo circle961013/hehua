@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/30 09:42 更新</div>
+  <div class="ver" id="ver">網頁版本：12/30 09:44 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -165,7 +165,7 @@ body.padopen{padding-bottom:340px}
 .day h2{font-size:20px;font-weight:900;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .day h2 span{color:var(--mute);font-size:15px;font-weight:700}
 .bal{background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;margin-bottom:14px}
-.bal[hidden]{display:none}.bal-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.bal[hidden],.baltog[hidden]{display:none}.baltog{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:10px;color:var(--mute)}.baltog input{width:22px;height:22px;min-height:0}.bal-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .bal-h span{font-size:14px;opacity:.8;margin-right:10px}.bal-h b{font-size:26px}.bal p{font-size:13px;opacity:.8;margin-top:4px}
 .bal .mini{background:var(--bg);color:var(--ink)}
 .pay{display:flex;justify-content:space-between;align-items:center;font-size:14px;border-top:1px solid rgba(255,255,255,.2);padding:6px 0;gap:8px}
@@ -181,6 +181,7 @@ body.padopen{padding-bottom:340px}
 </style>
 <section id="vClose" class="day"><button id="closeBtn" style="width:100%">關店：今天的單全部匯出 Excel</button><p id="closeMsg" style="font-size:14px;color:var(--mute);margin-top:6px">把這天所有客戶的單下載成一個檔案備份，也會檢查是不是都上傳到雲端了。</p></section>
 <section id="vOrderList" class="day">
+  <label class="baltog" id="balTog" hidden><input type="checkbox" id="balOn"> 顯示這位客戶的累積金額</label>
   <div class="bal" id="bal" hidden><div class="bal-h"><div><span id="balLbl">累積未付</span><b id="balAmt" class="num">$0</b></div><button class="mini" id="payBtn">沖銷（收款）</button></div><p id="balSub"></p><div id="payList"></div></div>
   <h2 id="dayTitle">今天的出貨</h2>
   <div id="dayList"></div>
@@ -402,12 +403,15 @@ let balC=null,balUn=[],balOrd=[],balPay=[];
 function watchBal(c){if(c===balC)return;balUn.forEach(f=>f());balUn=[];balC=c;balOrd=[];balPay=[];drawBal();if(!c||!db)return;
   balUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{balOrd=s.docs.map(d=>d.data());drawBal()},()=>{}));
   balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()}));drawBal()},()=>{}))}
-function drawBal(){const c=balC;$("bal").hidden=!c;if(!c)return;
+function drawBal(){const c=balC,on=!!c&&(meta.balCusts||[]).includes(c);$("balTog").hidden=!c;$("balOn").checked=on;$("bal").hidden=!on;if(!on)return;
   const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0),due=A-B;
   $("balLbl").textContent=c+" 累積未付";$("balAmt").textContent=money(due);
   $("balSub").textContent=`出貨總額 ${money(A)}（${balOrd.length} 張）－ 已沖銷 ${money(B)}`;
   const ps=[...balPay].sort((a,b)=>b.ts-a.ts).slice(0,5);
   $("payList").innerHTML=ps.map(p=>`<div class="pay"><span>${p.date.replace(/-/g,"/")}（${wk(p.date)}）沖銷 <b>${money(p.amt)}</b>${p.note?"・"+esc(p.note):""}</span><button class="mini" data-dp="${esc(p.id)}">刪除</button></div>`).join("")+(balPay.length>5?`<p>只顯示最近 5 筆，共 ${balPay.length} 筆</p>`:"")}
+$("balOn").onchange=async()=>{const c=balC;if(!c)return;const on=$("balOn").checked;
+  meta.balCusts=(meta.balCusts||[]).filter(x=>x!==c);if(on)meta.balCusts.push(c);drawBal();
+  try{await db.doc("meta/book").set(meta)}catch(e){msg("儲存失敗，請再試一次")}};
 $("payBtn").onclick=async()=>{const c=balC;if(!c)return;if(mode!=="db"){msg("請先登入");return}
   const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0);
   const v=prompt(c+" 這次收了多少錢？（目前累積未付 "+money(A-B)+"）","");if(v===null)return;
@@ -671,7 +675,7 @@ async function renameCust(old){
   try{const q=await db.collection("orders").where("customer","==",old).get();
     const P=meta.prices||{},L=meta.last||{};
     P[nn]=Object.assign({},P[old]||{},P[nn]||{});delete P[old];if(L[old]){L[nn]=L[nn]||L[old];delete L[old]}
-    meta.custs=[...new Set((meta.custs||[]).map(x=>x===old?nn:x).concat([nn]))];meta.removed=(meta.removed||[]).filter(x=>x!==nn);
+    meta.custs=[...new Set((meta.custs||[]).map(x=>x===old?nn:x).concat([nn]))];meta.removed=(meta.removed||[]).filter(x=>x!==nn);if((meta.balCusts||[]).includes(old))meta.balCusts=[...new Set(meta.balCusts.map(x=>x===old?nn:x))];
     const docs=q.docs;for(let i=0;i<docs.length||i===0;i+=400){const bt=db.batch();
       docs.slice(i,i+400).forEach(d=>bt.set(db.collection("orders").doc(d.id),{...d.data(),customer:nn}));
       if(i===0)bt.set(db.doc("meta/book"),meta);await bt.commit()}
@@ -738,7 +742,7 @@ auth.onAuthStateChanged(u=>{
   $("gate").hidden=true;b.textContent="登出";b.onclick=()=>auth.signOut().then(()=>location.reload());
   mode="db";checkSave();
   if(started)return;started=true;start();
-  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[]};drawCusts()}},()=>{});
+  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[]};drawCusts();drawBal()}},()=>{});
 });
 }
 </script>
