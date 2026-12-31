@@ -55,11 +55,11 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 </style>
 <div class="wrap">
 <header>
-  <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
+  <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 00:16 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 00:19 更新</div>
 </header>
-<div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p><div id="mailRow" hidden style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="mailBtn" class="primary">寄月結 email 給自己</button><button id="mailSet" class="mini">改收信 email</button></div></div>
+<div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
 .xrow td{background:var(--peach)}.xnote{font-size:13px;color:var(--mute)}.chip.xk{border-color:var(--ink);font-weight:900}
@@ -516,7 +516,7 @@ function drawCusts(){if(window.drawNewCust)drawNewCust();
 function watchDay(){
   const d=$("oDate").value||today(),m=d.slice(0,7);$("oWk").textContent="（星期"+wk(d)+"）";
   
-  if(m!==dayMonth||!unsubDay){unsubDay&&unsubDay();dayMonth=m;unsubDay=sub(m,o=>{dayOrders=o;drawDay();drawCusts();drawPred()})}else drawDay();
+  if(m!==dayMonth||!unsubDay){unsubDay&&unsubDay();dayMonth=m;unsubDay=sub(m,o=>{dayOrders=o;drawDay();drawCusts();drawPred();prepSoon()})}else drawDay();
 }
 function isAdd(o,pool){return pool.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)}
 const ADD=`<span class="addtag">追加</span>`;
@@ -562,7 +562,7 @@ function drawDay(){
   $("dayTitle").innerHTML=`${esc(c)}　${d===today()?"今天":md(d)}（${wk(d)}）的出貨 <span id="dayTot"></span>`;
   const t=$("dayTot");if(t)t.textContent=list.length?`${list.length} 張・${money(list.reduce((s,o)=>s+o.total,0))}`:"";
 }
-$("oDate").addEventListener("change",()=>{watchDay();drawPred()});
+$("oDate").addEventListener("change",()=>{watchDay();drawPred();prepSoon()});
 document.addEventListener("click",async e=>{
   const ed=e.target.closest("[data-ed]"),del=e.target.closest("[data-del]");
   if(ed){const o=[...dayOrders,...repOrders].find(x=>x.id===ed.dataset.ed);if(!o)return;
@@ -731,11 +731,10 @@ $("closeBtn").onclick=async()=>{const d=$("oDate").value||today(),m=$("closeMsg"
   m.textContent="檢查上傳中…";let ok=false;
   try{ok=await Promise.race([db.waitForPendingWrites().then(()=>true),new Promise(r=>setTimeout(()=>r(false),8000))])}catch(e){}
   await exportXls(false,{a:d,b:d,pool:dayOrders,all:true,m,title:"禾華食品 關店日報",name:`${md(d)} 關店 出貨明細.xlsx`});
-  m.textContent=(ok?"✅ 全部的單都已上傳到雲端。":"⚠️ 還有單沒上傳成功，請連上網路後再按一次。")+"今天的單已下載成 Excel 備份。";$("mailRow").hidden=false;if(mode==="db")prepMail()};
+  m.textContent=(ok?"✅ 全部的單都已上傳到雲端。":"⚠️ 還有單沒上傳成功，請連上網路後再按一次。")+"今天的單已下載成 Excel 備份。";if(ok)setTimeout(()=>{$("closeBox").hidden=true},4000);if(mode==="db")prepMail()};
 // 關店 email: today's slips of 月結 / 半月結 customers, and each one's total so far in their own period; opens the Mail app, the person presses send
 async function askMail(){const v=prompt("收信的 email 是？",meta.mail||"");if(v===null)return false;const t=v.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)){alert("email 格式不對");return false}
   meta.mail=t;try{await db.doc("meta/book").set(meta)}catch(e){}return true}
-$("mailSet").onclick=askMail;
 // built right after 關店 so the share sheet can open straight from the button press (iPad needs that)
 let mailPack=null;
 async function buildMail(){const d=$("oDate").value||today(),cyc=meta.cycle||{},who=[...new Set([...(meta.monthCusts||[]),...Object.keys(cyc)])],W=new Set(who);
@@ -765,10 +764,11 @@ async function buildMail(){const d=$("oDate").value||today(),cyc=meta.cycle||{},
     sheets.push({name:c,rows,cols:[16,16,12,8,12],breaks:[st-1],merge:["A1:C1","B2:C2",`A${st}:E${st}`,`B${st+1}:E${st+1}`]})});
   const name=`${md(d)} 月結客人.xlsx`,blob=makeXlsx(sheets);
   return {subject:`禾華 ${sd(d)} 月結客人出貨`,body:L.join("\n"),name,file:new File([blob],name,{type:blob.type})}}
-async function prepMail(){mailPack=null;$("mailBtn").disabled=true;$("mailBtn").textContent="準備中…";
-  try{mailPack=await buildMail();$("mailBtn").textContent="寄月結 email 給自己"}catch(e){$("mailBtn").textContent="寄月結 email 給自己"}$("mailBtn").disabled=false}
-$("mailBtn").onclick=async()=>{if(mode!=="db"){$("closeMsg").textContent="請先登入";return}
-  if(!mailPack){try{mailPack=await buildMail()}catch(e){$("closeMsg").textContent="讀取失敗，請再按一次";return}}
+// kept ready in the background (rebuilt when the day's slips change) so 月結 opens the share sheet at once
+let prepT=0;async function prepMail(){try{mailPack=await buildMail()}catch(e){}}
+function prepSoon(){if(mode!=="db"||!db)return;clearTimeout(prepT);prepT=setTimeout(prepMail,2500)}
+$("mailBtn").onclick=async()=>{if(mode!=="db"){$("closeBox").hidden=false;$("closeMsg").textContent="請先登入";return}
+  if(!mailPack){try{mailPack=await buildMail()}catch(e){$("closeBox").hidden=false;$("closeMsg").textContent="讀取失敗，請再按一次";return}}
   const pk=mailPack;
   // iPad / iPhone: share sheet with the Excel attached (pick 郵件; the address is in the text so it can be copied)
   if(navigator.canShare&&navigator.canShare({files:[pk.file]})){try{await navigator.share({files:[pk.file],title:pk.subject,text:(meta.mail?"寄給："+meta.mail+"\n\n":"")+pk.body})}catch(e){}return}
