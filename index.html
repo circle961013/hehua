@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 23:46 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 23:51 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -743,7 +743,18 @@ async function buildMail(){const d=$("oDate").value||today(),cyc=meta.cycle||{},
   L.push("","【到今天累積】");let g=0;const r2=[[T(`到 ${sd(d)} 累積`),T(""),T("")],[H("客戶"),H("期間"),H("金額")]];
   who.forEach(c=>{const s0=start(c),t=all.filter(o=>o.customer===c&&o.date>=s0).reduce((a,o)=>a+(o.total||0),0);if(t>0){g+=t;L.push(`${c}（${sd(s0)}～${sd(d)}）${money(t)}`);r2.push([N(c),N(`${sd(s0)}～${sd(d)}`),N(t)])}});
   L.push(`合計 ${money(g)}`);r2.push([H("合計"),N(""),N(g)]);
-  const name=`${md(d)} 月結客人.xlsx`,blob=makeXlsx([{name:"今天出貨",rows:r1,cols:[16,7,16,8,8,10],merge:["A1:F1"]},{name:"到今天累積",rows:r2,cols:[16,14,12],merge:["A1:C1"]}]);
+  // one sheet per customer, same layout as 匯出全部: 帳單 for their period up to today, then 對帳單 underneath
+  const rd=x=>{const[a,b,c]=x.split("-").map(Number);return `${a-1911}/${String(b).padStart(2,"0")}/${String(c).padStart(2,"0")}`},sheets=[{name:"總表",rows:r2,cols:[16,14,12],merge:["A1:C1"]}];
+  who.forEach(c=>{const s0=start(c),os=all.filter(o=>o.customer===c&&o.date>=s0).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0));if(!os.length)return;
+    const roc=`${y-1911}年${mo}月`+(s0.endsWith("-01")?"":`（${sd(s0)}～${sd(d)}）`),ad=o=>isAdd(o,all);let s1=0,s2=0,tot=0;
+    const rows=[[T("禾華食品 貨款結算表"),T(""),T("")],[N("客戶："+c),C(roc,5),C("",5)],[H("日期"),H("金額"),H("追加")]];
+    for(let x=new Date(s0+"T00:00:00");ymd(x)<=d;x.setDate(x.getDate()+1)){const k=ymd(x);let v1=0,v2=0;os.filter(o=>o.date===k).forEach(o=>ad(o)?v2+=o.total:v1+=o.total);s1+=v1;s2+=v2;rows.push([C(rd(k),4),N(v1||""),N(v2||"")])}
+    rows.push([H("共"),N(s1),N(s2)],[H("總金額"),N(""),N(s1+s2)]);const st=rows.length+1;
+    rows.push([T("禾華食品 對帳單"),T(""),T(""),T(""),T("")],[N("客戶："+c),C(roc,5),C("",5),C("",5),C("",5)],[H("日期"),H("品項"),H("數量"),H("單價"),H("金額")]);
+    os.forEach(o=>{const a=ad(o);tot+=o.total;(o.items||[]).forEach((i,k)=>rows.push([C(k?"":rd(o.date)+(a?" 追加":""),k?0:4),N(i.name+(i.up?"（漲價）":"")),N(i.qty),N(i.price),N(i.amt)]));rows.push([N(""),N(""),N(""),H("小計"),N(o.total)])});
+    rows.push([H("總金額"),N(""),N(""),N(""),N(tot)]);
+    sheets.push({name:c,rows,cols:[16,16,12,8,12],breaks:[st-1],merge:["A1:C1","B2:C2",`A${st}:E${st}`,`B${st+1}:E${st+1}`]})});
+  const name=`${md(d)} 月結客人.xlsx`,blob=makeXlsx(sheets);
   return {subject:`禾華 ${sd(d)} 月結客人出貨`,body:L.join("\n"),name,file:new File([blob],name,{type:blob.type})}}
 async function prepMail(){mailPack=null;$("mailBtn").disabled=true;$("mailBtn").textContent="準備中…";
   try{mailPack=await buildMail();$("mailBtn").textContent="寄月結 email 給自己"}catch(e){$("mailBtn").textContent="寄月結 email 給自己"}$("mailBtn").disabled=false}
