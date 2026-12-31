@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 12:02 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 12:05 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -391,11 +391,11 @@ async function delOrder(id){await db.collection("orders").doc(id).delete()}
 
 /* ---------- 開單 ---------- */
 let lines=[],editing=null,dayOrders=[],unsubDay=null,dayMonth="";
-$("picker").innerHTML=CATS.map((c,i)=>`<div class="cat"><h3><span>${esc(c[0])}</span></h3><div class="chips">${c[1].map(p=>`<button class="chip" data-p="${esc(p)}">${esc(p)}</button>`).join("")}${i===CATS.length-1?'<button class="chip add" data-p="">＋ 自訂品項</button>':""}</div></div>`).join("")+`<div class="cat"><h3><span>出帳</span></h3><div class="chips"><button class="chip xk" data-k="acc">累積上次金額</button><button class="chip xk" data-k="pay">已付款</button></div></div>`+[].join("");
+$("picker").innerHTML=CATS.map((c,i)=>`<div class="cat"><h3><span>${esc(c[0])}</span></h3><div class="chips">${c[1].map(p=>`<button class="chip" data-p="${esc(p)}">${esc(p)}</button>`).join("")}${i===CATS.length-1?'<button class="chip add" data-p="">＋ 自訂品項</button>':""}</div></div>`).join("")+`<div class="cat"><h3><span>出帳</span></h3><div class="chips"><button class="chip xk" data-k="acc">累積未付</button><button class="chip xk" data-k="pay">已付款</button></div></div>`+[].join("");
 $("picker").addEventListener("click",e=>{
   const b=e.target.closest(".chip");if(!b)return;
   if(b.dataset.k){const k=b.dataset.k;let i=lines.findIndex(l=>l.kind===k);
-    if(i<0){lines.push({kind:k,name:k==="acc"?"累積上次金額":"已付款",qty:"1",price:""});i=lines.length-1}
+    if(i<0){lines.push({kind:k,name:k==="acc"?"累積未付":"已付款",qty:"1",price:""});i=lines.length-1}
     drawLines();if(k==="pay")setActive(i,"p");return}
   const name=b.dataset.p,cust=$("oCust").value.trim();
   const last=(meta.prices[cust]||{})[name]||{};
@@ -406,7 +406,7 @@ $("picker").addEventListener("click",e=>{
 function amt(l){if(l.kind)return 0;return Math.round((parseFloat(l.qty)||0)*(parseFloat(l.price)||0))}
 function drawLines(){closePad();
   const pv=accPrev();
-  $("lines").innerHTML=lines.map((l,i)=>l.kind==="acc"?`<tr data-i="${i}" class="xrow"><td class="c-name"><span class="pname">累積上次金額</span></td><td colspan="2" class="xnote">${pv==null?"選好客戶就會帶出":"上次累積未付"}</td><td class="num c-amt"><b>${pv==null?"—":money(pv)}</b></td><td></td><td class="c-x"><button class="x" aria-label="移除">×</button></td></tr>`
+  $("lines").innerHTML=lines.map((l,i)=>l.kind==="acc"?`<tr data-i="${i}" class="xrow"><td class="c-name"><span class="pname">累積未付</span></td><td colspan="2" class="xnote">${pv==null?"選好客戶就會帶出":"上次累積未付"}</td><td class="num c-amt"><b>${pv==null?"—":money(pv)}</b></td><td></td><td class="c-x"><button class="x" aria-label="移除">×</button></td></tr>`
     :l.kind==="pay"?`<tr data-i="${i}" class="xrow"><td class="c-name"><span class="pname">已付款</span></td><td></td><td class="c-p"><input class="p" type="text" inputmode="none" readonly value="${esc(l.price)}" placeholder="付多少"></td><td class="num c-amt"><b>-${money(parseFloat(l.price)||0)}</b></td><td></td><td class="c-x"><button class="x" aria-label="移除">×</button></td></tr>`
     :`<tr data-i="${i}">
     <td class="c-name">${l.custom?`<input class="nm" value="${esc(l.name)}" placeholder="品項名稱">`:`<span class="pname">${esc(l.name)}</span>`}</td>
@@ -547,7 +547,7 @@ document.addEventListener("click",async e=>{
   if(ed){const o=[...dayOrders,...repOrders].find(x=>x.id===ed.dataset.ed);if(!o)return;
     editing=o.id;$("oDate").value=o.date;$("oCust").value=o.customer;
     lines=o.items.map(i=>({name:i.name,custom:!CATS.some(c=>c[1].includes(i.name)),note:i.note,qty:String(i.qty),unit:i.unit,price:String(i.price),up:!!i.up}));
-    if(o.acc)lines.push({kind:"acc",name:"累積上次金額",qty:"1",price:""});watchBal(o.customer);
+    if(o.acc)lines.push({kind:"acc",name:"累積未付",qty:"1",price:""});watchBal(o.customer);
     if(db)db.collection("pays").where("customer","==",o.customer).get().then(q=>{const P=q.docs.map(d=>d.data()).filter(p=>p.ord===o.id&&p.fromSlip).reduce((t,p)=>t+(p.amt||0),0);
       if(P&&editing===o.id&&!lines.some(l=>l.kind==="pay")){lines.push({kind:"pay",name:"已付款",qty:"1",price:String(P)});drawLines()}}).catch(()=>{});
     location.hash="order";drawLines();watchDay();msg("正在修改這張單，改完按「儲存修改」");scrollTo({top:0,behavior:"smooth"})}
