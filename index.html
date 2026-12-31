@@ -57,12 +57,12 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 12:01 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 12:02 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
 .xrow td{background:var(--peach)}.xnote{font-size:13px;color:var(--mute)}.chip.xk{border-color:var(--ink);font-weight:900}
-.owed{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:2px solid var(--ink);margin-top:8px;padding-top:8px;font-size:14px;color:var(--mute)}.owed b{font-size:18px;color:var(--red)}
+.owed{font-size:13px;color:var(--mute);white-space:nowrap;margin-right:4px}
 .ap{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--mute);flex-basis:100%;justify-content:flex-end}.ap input{width:22px;min-height:22px;accent-color:var(--red)}
 #imp{margin-top:16px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px}#imp[hidden]{display:none}#imp textarea{width:100%;min-height:120px;font:14px/1.4 monospace;border:1.5px solid var(--soft);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}</style>
 <nav class="tabs"><a href="#order" id="tOrder">開單</a><a href="#collect" id="tCollect">每日收款</a><a href="#report" id="tReport">結帳</a><a href="#monthly" id="tMonth">每月收款</a></nav>
@@ -503,9 +503,9 @@ function isAdd(o,pool){return pool.some(x=>x.id!==o.id&&x.customer===o.customer&
 const ADD=`<span class="addtag">追加</span>`;
 function byTime(list){return [...list].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts)}
 function owedRow(o){if(!o.acc||balC!==o.customer)return "";const c=dueChain(),i=c.all.findIndex(x=>x.id===o.id);if(i<0)return "";
-  const prev=i?c.due[i-1]:0;return `<div class="owed"><span>截至上次 ${money(prev)}${c.P[i]?"・已付款 -"+money(c.P[i]):""}</span><b>欠款 ${money(c.due[i])}</b></div>`}
+  return `<span class="owed">欠款 ${money(c.due[i])}</span>`}
 function orderCard(o,withEdit){
-  return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center"><b class="num">${money(o.total)}</b><button class="mini" data-po="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}</ul>${owedRow(o)}</div>`;
+  return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center">${owedRow(o)}<b class="num">${money(o.total)}</b><button class="mini" data-po="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}</ul></div>`;
 }
 let balC=null,balUn=[],balOrd=[],balPay=[];
 
