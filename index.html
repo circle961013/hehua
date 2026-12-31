@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 21:01 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 21:03 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -142,7 +142,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
   <div class="slip">
     <div class="slip-h">
       <div><label class="f" for="oDate">出貨日期 <b id="oWk" style="color:var(--ink);font-size:15px"></b></label><input type="date" id="oDate"></div>
-      <div><label class="baltog" id="cashTog" style="margin-bottom:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="cashOn"> 現金收款</label><label class="f" for="oCust">客戶</label><div class="sg"><input id="oCust" placeholder="輸入或選擇客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div><button type="button" id="newCust" hidden style="margin-top:8px;width:100%;border:2px dashed var(--red);color:var(--red);font-weight:900"></button><datalist id="custList"></datalist><label class="f" for="oNote" style="margin-top:12px">備註</label><input id="oNote" placeholder="要寫什麼都可以" autocomplete="off"><label class="baltog" style="margin-top:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="oNoteP"> 備註印在單上</label></div>
+      <div><label class="baltog" id="cashTog" style="margin-bottom:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="cashOn"> 現金收款</label><label class="f" for="oCust">客戶</label><div class="sg"><input id="oCust" placeholder="輸入或選擇客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div><button type="button" id="newCust" hidden style="margin-top:8px;width:100%;border:2px dashed var(--red);color:var(--red);font-weight:900"></button><datalist id="custList"></datalist><label class="f" for="oNote" style="margin-top:8px">備註</label><input id="oNote" placeholder="要寫什麼都可以" autocomplete="off" style="font-size:15px;padding:5px 10px;min-height:0;height:36px"><label class="baltog" style="margin-top:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="oNoteP"> 備註印在單上</label></div>
     </div>
     <div class="picker" id="picker"></div>
     <div class="lines">
@@ -473,7 +473,7 @@ $("oSave").onclick=async()=>{
   if(!items.length)return msg("請至少加一個品項");
   if(items.some(i=>!i.qty))return msg("有品項還沒填數量");
   const o={id:editing||("o"+Date.now()+Math.random().toString(36).slice(2,6)),date,month:date.slice(0,7),customer:cust,items,total:items.reduce((s,i)=>s+i.amt,0),ts:Date.now(),...(accL?{acc:true}:{}),...($("oNote").value.trim()?{note:$("oNote").value.trim(),noteP:$("oNoteP").checked}:{})};
-  meta.prices[cust]=meta.prices[cust]||{};items.forEach(i=>meta.prices[cust][i.name]={price:i.price,unit:i.unit});meta.last=meta.last||{};meta.last[cust]=items.map(i=>({name:i.name,qty:i.qty,price:i.price,unit:i.unit}));
+  {const nt=$("oNote").value.trim();meta.notes=meta.notes||{};if(nt)meta.notes[cust]={t:nt,p:$("oNoteP").checked};else delete meta.notes[cust]}meta.prices[cust]=meta.prices[cust]||{};items.forEach(i=>meta.prices[cust][i.name]={price:i.price,unit:i.unit});meta.last=meta.last||{};meta.last[cust]=items.map(i=>({name:i.name,qty:i.qty,price:i.price,unit:i.unit}));
   if(!meta.custs.includes(cust))meta.custs.push(cust);if(meta.removed)meta.removed=meta.removed.filter(x=>x!==cust);
   $("oSave").disabled=true;
   try{await putOrder(o);
@@ -490,6 +490,8 @@ $("newCust").onclick=async()=>{const n=$("oCust").value.trim();if(!n)return;if(m
   try{await db.doc("meta/book").set(meta);msg("已新增客戶 "+n)}catch(err){msg("新增客戶失敗，請再試一次")}};
 $("oCust").addEventListener("change",async()=>{
   const c=$("oCust").value.trim();if(!c)return;
+  // bring back this customer's last 備註 (not while editing a slip, which has its own)
+  if(!editing){const n=(meta.notes||{})[c];$("oNote").value=n?n.t:"";$("oNoteP").checked=!!(n&&n.p)}
   // no auto-filled items; only remember this customer's last price per item (used when a chip is picked)
   if(!meta.prices[c]){const pool=[...dayOrders,...repOrders].filter(o=>o.customer===c);
     if(db){try{const q=await db.collection("orders").where("customer","==",c).get();q.docs.forEach(d=>pool.push(d.data()))}catch(e){}}
@@ -1058,7 +1060,7 @@ auth.onAuthStateChanged(u=>{
   $("gate").hidden=true;b.textContent="登出";b.onclick=()=>auth.signOut().then(()=>location.reload());
   mode="db";checkSave();
   if(started)return;started=true;start();
-  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{},monthCusts:v.monthCusts||[]};drawMc();drawMGrid();mcImport();drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
+  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{},monthCusts:v.monthCusts||[],notes:v.notes||{}};drawMc();drawMGrid();mcImport();drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
 });
 }
 </script>
