@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 15:35 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 15:37 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -689,7 +689,7 @@ function drawMc(){const l=meta.monthCusts||[],all=allCusts();$("mcN").textConten
   if(document.activeElement!==$("mcTxt"))$("mcTxt").value=l.join("\n");
   const miss=l.filter(n=>!all.includes(n));
   $("mcRes").innerHTML=!l.length?"":miss.length?`<b>${l.length-miss.length} 位對上了，${miss.length} 位在網頁上找不到：</b><br>`+miss.map(n=>{const near=all.filter(c=>c.includes(n)||n.includes(c)).slice(0,4);return `・${esc(n)}${near.length?`　<span style="color:var(--mute)">可能是：${near.map(esc).join("、")}</span>`:""}`}).join("<br>"):`<b>${l.length} 位全部對上了</b>`}
-$("mcSave").onclick=async()=>{if(mode!=="db"){$("mcRes").textContent="請先登入";return}
+$("mcSave").onclick=async()=>{if(mode!=="db"){$("mcRes").textContent="請先登入";return}try{localStorage.removeItem("mcImp")}catch(e){}
   meta.monthCusts=[...new Set($("mcTxt").value.split(/\n/).map(x=>x.trim()).filter(Boolean))];$("mcTxt").blur();drawMc();
   try{await db.doc("meta/book").set(meta)}catch(e){$("mcRes").textContent="儲存失敗，請再試一次"}};
 $("rXls").onclick=()=>exportXls(false);$("rXlsD").onclick=()=>exportXls(false,{stmt:true,title:"禾華食品 月底結帳總表"});$("rXlsB").onclick=()=>exportXls(true);
@@ -898,12 +898,17 @@ attachSuggest($("oCust"));attachSuggest($("rCust"));attachSuggest($("mCust"));at
 
 /* ---------- 分頁 ---------- */
 // one-time import of the 月結 list from a link (#mc=name|name|...); the names stay in the link, not in this file
-if(location.hash.startsWith("#mc=")){try{sessionStorage.setItem("mcImp",decodeURIComponent(location.hash.slice(4)))}catch(e){}history.replaceState(null,"",location.pathname+"#report")}
-function mcImport(){let v=null;try{v=sessionStorage.getItem("mcImp")}catch(e){}if(!v||mode!=="db")return;sessionStorage.removeItem("mcImp");
+if(location.hash.startsWith("#mc=")){try{localStorage.setItem("mcImp",decodeURIComponent(location.hash.slice(4)))}catch(e){}history.replaceState(null,"",location.pathname+"#report")}
+function mcPend(){let v=null;try{v=localStorage.getItem("mcImp")}catch(e){}if(!v)return;
+  $("mcBox").open=true;if(!$("mcTxt").value.trim())$("mcTxt").value=v.split("|").join("\n");
+  $("mcRes").innerHTML=mode==="db"?"":"<b style='color:var(--red)'>名單已經放進框裡了，請先登入，登入後會自動存進去（或按「儲存名單」）。</b>";
+  setTimeout(()=>$("mcBox").scrollIntoView({behavior:"smooth"}),300)}
+function mcImport(){let v=null;try{v=localStorage.getItem("mcImp")}catch(e){}if(!v)return;if(mode!=="db"){mcPend();return}localStorage.removeItem("mcImp");
   const add=v.split("|").map(x=>x.trim()).filter(Boolean);meta.monthCusts=[...new Set([...(meta.monthCusts||[]),...add])];drawMc();
   db.doc("meta/book").set(meta).then(()=>{$("mcBox").open=true;$("mcBox").scrollIntoView({behavior:"smooth"})}).catch(()=>{$("mcRes").textContent="儲存失敗，請再開一次連結"})}
 function route(){const r=location.hash==="#report",cl=location.hash==="#collect",mo=location.hash==="#monthly";$("vCollect").hidden=!cl;$("tCollect").className=cl?"on":"";$("vMonth").hidden=!mo;$("tMonth").className=mo?"on":"";if(mo){watchMon();$("vOrder").hidden=$("vOrderList").hidden=$("vReport").hidden=$("vClose").hidden=true;$("tOrder").className=$("tReport").className="";return}if(cl){watchCol();$("vOrder").hidden=$("vOrderList").hidden=$("vReport").hidden=$("vClose").hidden=true;$("tOrder").className=$("tReport").className="";return}if(r){const c=$("oCust").value.trim();if(c){$("rCust").value=c;drawRep()}}$("vOrder").hidden=r;$("vOrderList").hidden=r||!($("oCust").value.trim()||keepCust);$("vReport").hidden=!r;$("vClose").hidden=r;$("tOrder").className=r?"":"on";$("tReport").className=r?"on":""}
-addEventListener("hashchange",route);
+function mcHash(){if(!location.hash.startsWith("#mc="))return false;try{localStorage.setItem("mcImp",decodeURIComponent(location.hash.slice(4)))}catch(e){}history.replaceState(null,"",location.pathname+"#report");route();mcImport();return true}
+addEventListener("hashchange",()=>{if(!mcHash())route()});setTimeout(mcPend,900);
 
 /* ---------- 收款 ---------- */
 const WHO=["豪","城","林","顏","男","緯"];let cWho="",cDay="",cUn=[],cOrd=[],cPay=[],cSel=new Set();
