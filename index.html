@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 16:38 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 21:01 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -142,7 +142,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
   <div class="slip">
     <div class="slip-h">
       <div><label class="f" for="oDate">出貨日期 <b id="oWk" style="color:var(--ink);font-size:15px"></b></label><input type="date" id="oDate"></div>
-      <div><label class="baltog" id="cashTog" style="margin-bottom:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="cashOn"> 現金收款</label><label class="f" for="oCust">客戶</label><div class="sg"><input id="oCust" placeholder="輸入或選擇客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div><button type="button" id="newCust" hidden style="margin-top:8px;width:100%;border:2px dashed var(--red);color:var(--red);font-weight:900"></button><datalist id="custList"></datalist></div>
+      <div><label class="baltog" id="cashTog" style="margin-bottom:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="cashOn"> 現金收款</label><label class="f" for="oCust">客戶</label><div class="sg"><input id="oCust" placeholder="輸入或選擇客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div><button type="button" id="newCust" hidden style="margin-top:8px;width:100%;border:2px dashed var(--red);color:var(--red);font-weight:900"></button><datalist id="custList"></datalist><label class="f" for="oNote" style="margin-top:12px">備註</label><input id="oNote" placeholder="要寫什麼都可以" autocomplete="off"><label class="baltog" style="margin-top:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="oNoteP"> 備註印在單上</label></div>
     </div>
     <div class="picker" id="picker"></div>
     <div class="lines">
@@ -463,7 +463,7 @@ function updTotal(){const g=lines.reduce((s,l)=>s+amt(l),0);$("oTotal").textCont
 function checkSave(){$("oSave").disabled=mode!=="db"||!lines.length}
 function msg(t){$("oMsg").textContent=t;if(t)setTimeout(()=>{if($("oMsg").textContent===t)$("oMsg").textContent=""},4000)}
 $("lines").addEventListener("click",e=>{const b=e.target.closest(".up1");if(!b)return;const l=lines[+b.closest("tr").dataset.i];l.up=!l.up;b.classList.toggle("on",l.up);b.textContent=l.up?"漲價 ✓":"漲價"});
-$("oClear").onclick=()=>{lines=[];editing=null;drawLines();msg("")};
+$("oClear").onclick=()=>{lines=[];editing=null;$("oNote").value="";$("oNoteP").checked=false;drawLines();msg("")};
 $("oSave").onclick=async()=>{
   const cust=$("oCust").value.trim(),date=$("oDate").value;
   if(!cust)return msg("請先填客戶名稱"),$("oCust").focus();
@@ -472,14 +472,14 @@ $("oSave").onclick=async()=>{
   const items=lines.filter(l=>!l.kind&&l.name.trim()).map(l=>({name:l.name.trim(),note:l.note||"",qty:parseFloat(l.qty)||0,unit:l.unit,price:parseFloat(l.price)||0,amt:amt(l),...(l.up?{up:true}:{})}));
   if(!items.length)return msg("請至少加一個品項");
   if(items.some(i=>!i.qty))return msg("有品項還沒填數量");
-  const o={id:editing||("o"+Date.now()+Math.random().toString(36).slice(2,6)),date,month:date.slice(0,7),customer:cust,items,total:items.reduce((s,i)=>s+i.amt,0),ts:Date.now(),...(accL?{acc:true}:{})};
+  const o={id:editing||("o"+Date.now()+Math.random().toString(36).slice(2,6)),date,month:date.slice(0,7),customer:cust,items,total:items.reduce((s,i)=>s+i.amt,0),ts:Date.now(),...(accL?{acc:true}:{}),...($("oNote").value.trim()?{note:$("oNote").value.trim(),noteP:$("oNoteP").checked}:{})};
   meta.prices[cust]=meta.prices[cust]||{};items.forEach(i=>meta.prices[cust][i.name]={price:i.price,unit:i.unit});meta.last=meta.last||{};meta.last[cust]=items.map(i=>({name:i.name,qty:i.qty,price:i.price,unit:i.unit}));
   if(!meta.custs.includes(cust))meta.custs.push(cust);if(meta.removed)meta.removed=meta.removed.filter(x=>x!==cust);
   $("oSave").disabled=true;
   try{await putOrder(o);
     if(db){const old=balPay.filter(p=>p.ord===o.id&&p.fromSlip);for(const p of old)await db.collection("pays").doc(p.id).delete().catch(()=>{});
       if(paid>0){const pid="p"+Date.now()+Math.random().toString(36).slice(2,6),pd={customer:cust,date,amt:paid,ts:Date.now(),ord:o.id,fromSlip:true};
-        db.collection("pays").doc(pid).set(pd).catch(()=>{});if(balC===cust)balPay=[...balPay.filter(p=>!(p.ord===o.id&&p.fromSlip)),{id:pid,...pd}]}}lines=[];editing=null;drawLines();$("oCust").value="";keepCust=cust;drawCusts();drawDay();lastSaved=o;msg("已儲存 "+cust+" "+money(o.total));if($("oAuto").checked)passPrint(orderBody(o))}
+        db.collection("pays").doc(pid).set(pd).catch(()=>{});if(balC===cust)balPay=[...balPay.filter(p=>!(p.ord===o.id&&p.fromSlip)),{id:pid,...pd}]}}lines=[];editing=null;drawLines();$("oCust").value="";$("oNote").value="";$("oNoteP").checked=false;keepCust=cust;drawCusts();drawDay();lastSaved=o;msg("已儲存 "+cust+" "+money(o.total));if($("oAuto").checked)passPrint(orderBody(o))}
   catch(e){msg(e&&e.code==="permission-denied"?"這個帳號沒有權限，請換帳號登入":e&&e.code==="resource-exhausted"?"今天的免費額度用完了，明天再試":"儲存失敗，請再試一次");checkSave()}
 };
 let keepCust="";
@@ -514,7 +514,7 @@ function owedRow(o,top){if(!o.acc||balC!==o.customer)return "";const c=dueChain(
   if(top)return `<span class="owt">（欠款 ${money(c.due[i])}）</span>`;
   return `<li class="ow1"><span>◎累積未付</span><span class="num">${money(prev)}</span></li>${c.P[i]?`<li class="ow1"><span>◉已付款</span><span class="num">-${money(c.P[i])}</span></li>`:""}`}
 function orderCard(o,withEdit){
-  return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center"><b class="num">${money(o.total)}</b>${owedRow(o,1)}<button class="mini" data-po="${esc(o.id)}">檢視</button><button class="mini" data-pd="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}${owedRow(o)}</ul></div>`;
+  return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center"><b class="num">${money(o.total)}</b>${owedRow(o,1)}<button class="mini" data-po="${esc(o.id)}">檢視</button><button class="mini" data-pd="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}${owedRow(o)}${o.note?`<li class="ow1"><span>備註：${esc(o.note)}${o.noteP?"（印在單上）":""}</span></li>`:""}</ul></div>`;
 }
 let balC=null,balUn=[],balOrd=[],balPay=[];
 
@@ -554,7 +554,7 @@ $("oDate").addEventListener("change",()=>{watchDay();drawPred()});
 document.addEventListener("click",async e=>{
   const ed=e.target.closest("[data-ed]"),del=e.target.closest("[data-del]");
   if(ed){const o=[...dayOrders,...repOrders].find(x=>x.id===ed.dataset.ed);if(!o)return;
-    editing=o.id;$("oDate").value=o.date;$("oCust").value=o.customer;
+    editing=o.id;$("oDate").value=o.date;$("oCust").value=o.customer;$("oNote").value=o.note||"";$("oNoteP").checked=!!o.noteP;
     lines=o.items.map(i=>({name:i.name,custom:!CATS.some(c=>c[1].includes(i.name)),note:i.note,qty:String(i.qty),unit:i.unit,price:String(i.price),up:!!i.up}));
     if(o.acc)lines.push({kind:"acc",name:"累積未付",qty:"1",price:""});watchBal(o.customer);
     if(db)db.collection("pays").where("customer","==",o.customer).get().then(q=>{const P=q.docs.map(d=>d.data()).filter(p=>p.ord===o.id&&p.fromSlip).reduce((t,p)=>t+(p.amt||0),0);
@@ -831,7 +831,7 @@ function passPrint(body){
 function orderBody(o){const ac=o.acc&&balC===o.customer?dueCalc(o):null;if(ac)dueMark={oid:o.id,ids:ac.ids};
   return `<h1>禾華食品　出貨單</h1><p class="meta"><b>客戶：${esc(o.customer)}</b><span>日期：${esc(o.date.replace(/-/g,"/"))}（${wk(o.date)}）${isAdd(o,[...dayOrders,...repOrders])?" <span class='box'>追加</span>":""}</span></p>
 <table><thead><tr><th>品項</th><th class="n">數量</th><th class="n">單價</th><th class="n">金額</th></tr></thead><tbody>${o.items.map(i=>`<tr><td>${esc(i.name)}${i.up?" <span class='box'>漲價</span>":""}${i.note?"（"+esc(i.note)+"）":""}</td><td class="n">${i.qty}</td><td class="n">${money(i.price)}</td><td class="n">${money(i.amt)}</td></tr>`).join("")}${ac?`<tr class="due"><td>◎累積未付</td><td></td><td></td><td class="n">${money(ac.prev)}</td></tr>${ac.P?`<tr class="due"><td>◉已付款</td><td></td><td></td><td class="n">-${money(ac.P)}</td></tr>`:""}`:""}</tbody>
-<tfoot><tr><td colspan="3" class="n">總金額</td><td class="n b">${money(ac?ac.prev+o.total-ac.P:o.total)}</td></tr></tfoot></table>`;
+<tfoot><tr><td colspan="3" class="n">總金額</td><td class="n b">${money(ac?ac.prev+o.total-ac.P:o.total)}</td></tr></tfoot></table>${o.note&&o.noteP?`<p class="onote"><b>備註：${esc(o.note)}</b></p>`:""}`;
 }
 // running balance for ticked customers, counting this order once
 let dueMark=null;
