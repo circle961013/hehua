@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 23:51 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 23:53 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -617,7 +617,7 @@ const exportXls=async(bill,opt={})=>{
   const osOf=c=>ext[c]?ext[c].os:list.filter(o=>o.customer===c);
   const custs=()=>{const r=[];list.forEach(o=>{if(hs.has(o.customer)){[o.customer+"|1",o.customer+"|2"].forEach(k=>{if(!r.includes(k)&&ext[k].os.length)r.push(k)});return}if(!r.includes(o.customer)&&(!ext[o.customer]||ext[o.customer].os.length))r.push(o.customer)});Object.keys(ext).forEach(c=>{if(!r.includes(c)&&ext[c].os.length)r.push(c)});
     // with no customer typed, 帳單 / 全部 only cover the 月結客戶名單
-    const mcs=new Set(meta.monthCusts||[]);return !fc&&mcs.size?r.filter(k=>mcs.has(nm(k))):r};
+    const mcs=new Set(meta.monthCusts||[]);return !fc&&mcs.size&&!opt.every?r.filter(k=>mcs.has(nm(k))):r};
   const daysOf=c=>{const x=ext[c]||{a,b},r=[];for(let d=new Date(x.a+"T00:00:00");ymd(d)<=x.b;d.setDate(d.getDate()+1))r.push(ymd(d));return r};
   const pTag=c=>ext[c]?`（${+ext[c].a.slice(5,7)}/${+ext[c].a.slice(8)}～${+ext[c].b.slice(5,7)}/${+ext[c].b.slice(8)}）`:"";
   const roc0=(()=>{const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);return y1===y2&&m1===m2?`${y1-1911}年${m1}月`:y1===y2?`${y1-1911}年${m1}-${m2}月`:`${y1-1911}年${m1}月-${y2-1911}年${m2}月`})();
@@ -721,7 +721,7 @@ $("closeBtn").onclick=async()=>{const d=$("oDate").value||today(),m=$("closeMsg"
   if(!dayOrders.some(o=>o.date===d)){m.textContent="這天還沒有單";return}
   m.textContent="檢查上傳中…";let ok=false;
   try{ok=await Promise.race([db.waitForPendingWrites().then(()=>true),new Promise(r=>setTimeout(()=>r(false),8000))])}catch(e){}
-  await exportXls(false,{a:d,b:d,pool:dayOrders,all:true,m,title:"禾華食品 關店日報",name:`${md(d)} 關店 出貨明細.xlsx`});
+  await exportXls(false,{a:d,b:d,pool:dayOrders,all:true,stmt:true,every:true,m,title:"禾華食品 關店日報",name:`${md(d)} 關店 出貨明細.xlsx`});
   m.textContent=(ok?"✅ 全部的單都已上傳到雲端。":"⚠️ 還有單沒上傳成功，請連上網路後再按一次。")+"今天的單已下載成 Excel 備份。";$("mailRow").hidden=false;if(mode==="db")prepMail()};
 // 關店 email: today's slips of 月結 / 半月結 customers, and each one's total so far in their own period; opens the Mail app, the person presses send
 async function askMail(){const v=prompt("收信的 email 是？",meta.mail||"");if(v===null)return false;const t=v.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)){alert("email 格式不對");return false}
