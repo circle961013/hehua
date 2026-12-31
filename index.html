@@ -57,10 +57,11 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 11:36 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 11:42 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
+.ap.acc{color:var(--ink);font-size:16px}.ap.acc input{accent-color:var(--ink)}
 .ap{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--mute);flex-basis:100%;justify-content:flex-end}.ap input{width:22px;min-height:22px;accent-color:var(--red)}
 #imp{margin-top:16px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px}#imp[hidden]{display:none}#imp textarea{width:100%;min-height:120px;font:14px/1.4 monospace;border:1.5px solid var(--soft);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}</style>
 <nav class="tabs"><a href="#order" id="tOrder">開單</a><a href="#collect" id="tCollect">每日收款</a><a href="#report" id="tReport">結帳</a><a href="#monthly" id="tMonth">每月收款</a></nav>
@@ -149,7 +150,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
     </div>
     <div class="tot">
       <div><small>本單合計</small><b id="oTotal">$0</b><div class="msg" id="oMsg"></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="oClear">清空</button><button class="primary" id="oSave" disabled>儲存這張單</button><label class="ap"><input type="checkbox" id="oAuto"> 存好直接出單</label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="oClear">清空</button><button class="primary" id="oSave" disabled>儲存這張單</button><label class="ap acc"><input type="checkbox" id="oAcc"> 累積上次金額</label><label class="ap"><input type="checkbox" id="oAuto"> 存好直接出單</label></div>
     </div>
   </div>
   <div id="pad" hidden>
@@ -440,7 +441,7 @@ function updTotal(){$("oTotal").textContent=money(lines.reduce((s,l)=>s+amt(l),0
 function checkSave(){$("oSave").disabled=mode!=="db"||!lines.length}
 function msg(t){$("oMsg").textContent=t;if(t)setTimeout(()=>{if($("oMsg").textContent===t)$("oMsg").textContent=""},4000)}
 $("lines").addEventListener("click",e=>{const b=e.target.closest(".up1");if(!b)return;const l=lines[+b.closest("tr").dataset.i];l.up=!l.up;b.classList.toggle("on",l.up);b.textContent=l.up?"漲價 ✓":"漲價"});
-$("oClear").onclick=()=>{lines=[];editing=null;drawLines();msg("")};
+$("oClear").onclick=()=>{lines=[];editing=null;$("oAcc").checked=false;drawLines();msg("")};
 $("oSave").onclick=async()=>{
   const cust=$("oCust").value.trim(),date=$("oDate").value;
   if(!cust)return msg("請先填客戶名稱"),$("oCust").focus();
@@ -448,11 +449,11 @@ $("oSave").onclick=async()=>{
   const items=lines.filter(l=>l.name.trim()).map(l=>({name:l.name.trim(),note:l.note||"",qty:parseFloat(l.qty)||0,unit:l.unit,price:parseFloat(l.price)||0,amt:amt(l),...(l.up?{up:true}:{})}));
   if(!items.length)return msg("請至少加一個品項");
   if(items.some(i=>!i.qty))return msg("有品項還沒填數量");
-  const o={id:editing||("o"+Date.now()+Math.random().toString(36).slice(2,6)),date,month:date.slice(0,7),customer:cust,items,total:items.reduce((s,i)=>s+i.amt,0),ts:Date.now()};
+  const o={id:editing||("o"+Date.now()+Math.random().toString(36).slice(2,6)),date,month:date.slice(0,7),customer:cust,items,total:items.reduce((s,i)=>s+i.amt,0),ts:Date.now(),...($("oAcc").checked?{acc:true}:{})};
   meta.prices[cust]=meta.prices[cust]||{};items.forEach(i=>meta.prices[cust][i.name]={price:i.price,unit:i.unit});meta.last=meta.last||{};meta.last[cust]=items.map(i=>({name:i.name,qty:i.qty,price:i.price,unit:i.unit}));
   if(!meta.custs.includes(cust))meta.custs.push(cust);if(meta.removed)meta.removed=meta.removed.filter(x=>x!==cust);
   $("oSave").disabled=true;
-  try{await putOrder(o);lines=[];editing=null;drawLines();$("oCust").value="";keepCust=cust;drawCusts();drawDay();lastSaved=o;msg("已儲存 "+cust+" "+money(o.total));if($("oAuto").checked)passPrint(orderBody(o))}
+  try{await putOrder(o);lines=[];editing=null;drawLines();$("oAcc").checked=false;$("oCust").value="";keepCust=cust;drawCusts();drawDay();lastSaved=o;msg("已儲存 "+cust+" "+money(o.total));if($("oAuto").checked)passPrint(orderBody(o))}
   catch(e){msg(e&&e.code==="permission-denied"?"這個帳號沒有權限，請換帳號登入":e&&e.code==="resource-exhausted"?"今天的免費額度用完了，明天再試":"儲存失敗，請再試一次");checkSave()}
 };
 let keepCust="";
@@ -489,8 +490,8 @@ let balC=null,balUn=[],balOrd=[],balPay=[];
 // balances restart from 12/31 11:43: each customer's last slip before then is the starting 累積未付; older slips and payments are not counted
 const BAL_T0=1798688178241;
 function balFrom(all){const k=x=>[x.date,x.ts||0],lt=(a,b)=>a[0]<b[0]||(a[0]===b[0]&&a[1]<b[1]);
-  const old=all.filter(o=>(o.ts||0)<BAL_T0);if(!old.length)return all;const base=old.reduce((m,o)=>lt(k(m),k(o))?o:m);
-  return all.filter(o=>!lt(k(o),k(base)))}
+  const old=all.filter(o=>(o.ts||0)<BAL_T0);if(!old.length)return all.filter(o=>o.acc);const base=old.reduce((m,o)=>lt(k(m),k(o))?o:m);
+  return all.filter(o=>o.id===base.id||(o.acc&&!lt(k(o),k(base))))}
 function watchBal(c){if(c===balC)return;balUn.forEach(f=>f());balUn=[];balC=c;balOrd=[];balPay=[];drawBal();if(!c||!db)return;
   balUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{balOrd=balFrom(s.docs.map(d=>d.data()));drawBal()},()=>{}));
   balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.trip&&(x.ts||0)>=BAL_T0);drawBal()},()=>{}))}
@@ -527,7 +528,7 @@ $("oDate").addEventListener("change",()=>{watchDay();drawPred()});
 document.addEventListener("click",async e=>{
   const ed=e.target.closest("[data-ed]"),del=e.target.closest("[data-del]");
   if(ed){const o=[...dayOrders,...repOrders].find(x=>x.id===ed.dataset.ed);if(!o)return;
-    editing=o.id;$("oDate").value=o.date;$("oCust").value=o.customer;
+    editing=o.id;$("oAcc").checked=!!o.acc;$("oDate").value=o.date;$("oCust").value=o.customer;
     lines=o.items.map(i=>({name:i.name,custom:!CATS.some(c=>c[1].includes(i.name)),note:i.note,qty:String(i.qty),unit:i.unit,price:String(i.price),up:!!i.up}));
     location.hash="order";drawLines();watchDay();msg("正在修改這張單，改完按「儲存修改」");scrollTo({top:0,behavior:"smooth"})}
   if(del){if(del.dataset.sure){try{await delOrder(del.dataset.del)}catch(err){msg("刪除失敗")}}
@@ -792,7 +793,7 @@ function orderBody(o){
 }
 // running balance for ticked customers, counting this order once
 let dueMark=null;
-function dueTxt(o){if(!(meta.balCusts||[]).includes(o.customer)||balC!==o.customer)return "";
+function dueTxt(o){if(!o.acc||balC!==o.customer)return "";
   // as of this order: earlier orders and earlier days' payments, then this order and this day's payments
   const before=x=>x.id!==o.id&&(x.date<o.date||(x.date===o.date&&(x.ts||0)<(o.ts||Date.now())));
   // a same-day payment belongs to the last order saved before it (else the day's first), so a 追加 slip doesn't repeat it
