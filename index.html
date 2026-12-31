@@ -57,8 +57,9 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 00:31 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 00:34 更新</div>
 </header>
+<div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -383,12 +384,20 @@ const wk=s=>{const p=s.split("-");return "日一二三四五六"[new Date(+p[0],
 let db=null,mode="wait",meta={prices:{},custs:[],unit:"台斤",last:{},removed:[]};
 const lsGet=()=>({orders:{}});
 function setStat(t,c){$("stat").textContent=t;$("dot").className="dot "+(c||"")}
+// big red banner while the connection is down; green for a moment when it comes back
+let netDown=false,netT=0;
+function netState(down){if(down===netDown)return;netDown=down;clearTimeout(netT);const w=$("netWarn");
+  if(down){w.style.background="#c0392b";w.textContent="⚠️ 斷網了！現在開的單會先存在這台，網路回來會自動上傳，先不要關網頁。";w.hidden=false;setStat("沒有網路","warn")}
+  else{w.style.background="#1f9d55";w.textContent="✅ 網路回來了，正在上傳。";w.hidden=false;netT=setTimeout(()=>{w.hidden=true},4000)}}
+addEventListener("offline",()=>netState(true));addEventListener("online",()=>netState(false));
+if(!navigator.onLine)setTimeout(()=>netState(true),0);
 function sub(month,cb){return subQ(q=>q.where("month","==",month),cb)}
 function subRange(a,b,cb){return subQ(q=>q.where("date",">=",a).where("date","<=",b),cb)}
 function subQ(qf,cb){
   let timer=setTimeout(()=>setStat("沒有網路，顯示的是手機裡的資料","warn"),10000);
   return qf(db.collection("orders")).onSnapshot({includeMetadataChanges:true},s=>{
-    if(!s.metadata.fromCache){clearTimeout(timer);setStat(s.metadata.hasPendingWrites?"上傳中…":"已同步到雲端","ok")}
+    if(!s.metadata.fromCache){clearTimeout(timer);netState(false);setStat(s.metadata.hasPendingWrites?"上傳中…":"已同步到雲端","ok")}
+    else if(!navigator.onLine)netState(true);
     cb(s.docs.map(d=>({...d.data(),id:d.id})));
   },e=>{clearTimeout(timer);setStat(e&&e.code==="permission-denied"?"這個帳號沒有權限，請換帳號登入":"資料讀取失敗","warn")});
 }
