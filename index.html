@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 15:54 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 15:59 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -237,7 +237,7 @@ body.padopen{padding-bottom:340px}
 @media(min-width:700px){#cList{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #cList .empty{grid-column:1/-1}
 #mGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}@media(min-width:700px){#mGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-#mGrid button{background:var(--card);color:var(--ink);border:1.5px solid var(--soft);border-radius:10px;padding:10px 8px;font-weight:900;font-size:15px;line-height:1.25;overflow-wrap:anywhere;min-height:48px}#mGrid button.on{border-color:var(--ink);background:var(--peach)}
+#mGrid button{background:var(--card);color:var(--ink);border:1.5px solid var(--soft);border-radius:10px;padding:10px 8px;font-weight:900;font-size:15px;line-height:1.25;overflow-wrap:anywhere;min-height:48px}.gdot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#1faa4a;box-shadow:0 0 6px #1faa4a;margin-right:6px;vertical-align:1px}#mGrid button.on{border-color:var(--ink);background:var(--peach)}
 .crow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:relative;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1.5px solid var(--soft);border-radius:10px;padding:8px 8px 8px 34px;min-width:0;cursor:pointer}
 .crow input{position:absolute;left:8px;top:9px;width:20px;height:20px;min-height:0;margin:0}
 .crow:has(input:checked){border-color:var(--ink);background:var(--peach)}
@@ -993,11 +993,20 @@ $("ptab").onclick=()=>$("pred").classList.add("open");$("pClose").onclick=()=>$(
 // per customer: one row per month; amount = paper bill typed in, else this app's slips for that month
 let mC="",mUn=[],mDocs=[],mOrd=[];
 const mId=(c,m)=>"m_"+m+"_"+encodeURIComponent(c).replace(/[%.]/g,"_");
-function watchMon(){const c=$("mCust").value.trim();if(c===mC&&mUn.length)return drawMon();mUn.forEach(f=>f());mUn=[];mC=c;mDocs=[];mOrd=[];drawMon();if(!c||!db||mode!=="db")return;
+// green dot on the 月結 boxes: a finished month (before this month) with money and not marked 已收款
+let maUn=[],maDocs=[],maOrd=[],maOn=false;
+function watchMAll(){if(maOn||!db||mode!=="db")return;maOn=true;const d=new Date();d.setMonth(d.getMonth()-13);const from=d.toISOString().slice(0,7)+"-01";
+  maUn.push(db.collection("monthly").onSnapshot(s=>{maDocs=s.docs.map(x=>x.data());drawMGrid()},()=>{}));
+  maUn.push(db.collection("orders").where("date",">=",from).onSnapshot(s=>{maOrd=s.docs.map(x=>x.data());drawMGrid()},()=>{}))}
+function unpaidSet(){const cur=today().slice(0,7),amt={},dm={};
+  maOrd.forEach(o=>{const m=(o.date||"").slice(0,7);if(m&&m<cur){const k=o.customer+"|"+m;amt[k]=(amt[k]||0)+(o.total||0)}});
+  maDocs.forEach(d=>{const k=d.customer+"|"+d.month;dm[k]=d;if(d.amt!=null&&d.month<cur)amt[k]=d.amt});
+  const u=new Set();Object.keys(amt).forEach(k=>{if(amt[k]>0&&!(dm[k]&&dm[k].paid))u.add(k.split("|")[0])});return u}
+function watchMon(){watchMAll();const c=$("mCust").value.trim();if(c===mC&&mUn.length)return drawMon();mUn.forEach(f=>f());mUn=[];mC=c;mDocs=[];mOrd=[];drawMon();if(!c||!db||mode!=="db")return;
   mUn.push(db.collection("monthly").where("customer","==",c).onSnapshot(s=>{mDocs=s.docs.map(d=>({id:d.id,...d.data()}));drawMon()},()=>{}));
   mUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{mOrd=s.docs.map(d=>d.data());drawMon()},()=>{}))}
 $("mCust").addEventListener("change",watchMon);$("mCust").addEventListener("input",()=>{if(!$("mCust").value.trim())watchMon()});
-function drawMGrid(){const l=meta.monthCusts||[];$("mGrid").innerHTML=l.map(n=>`<button data-mc="${esc(n)}"${n===mC?' class="on"':""}>${esc(n)}</button>`).join("")}
+function drawMGrid(){const l=meta.monthCusts||[],u=unpaidSet();$("mGrid").innerHTML=l.map(n=>`<button data-mc="${esc(n)}"${n===mC?' class="on"':""}>${u.has(n)?'<i class="gdot"></i>':""}${esc(n)}</button>`).join("")}
 $("mGrid").addEventListener("click",e=>{const b=e.target.closest("[data-mc]");if(!b)return;const n=b.dataset.mc;$("mCust").value=n===mC?"":n;watchMon();if($("mCust").value)setTimeout(()=>$("mBody").scrollIntoView({behavior:"smooth",block:"start"}),50)});
 function drawMon(){drawMGrid();const c=mC;$("mBody").hidden=!c;if(!c)return;
   const auto={};mOrd.forEach(o=>{const m=(o.date||"").slice(0,7);if(m)auto[m]=(auto[m]||0)+(o.total||0)});
