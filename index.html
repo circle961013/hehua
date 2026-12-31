@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 12:28 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 12:40 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -198,7 +198,7 @@ body.padopen{padding-bottom:340px}
 .addtag{display:inline-block;border:2px solid var(--red);color:var(--red);font-size:12px;font-weight:900;padding:1px 8px;border-radius:999px;vertical-align:middle}
 .mini.danger{color:var(--red);border-color:var(--red)}
 </style>
-<section id="vClose" class="day"><button id="viewBtn" style="width:100%;margin-bottom:10px">檢視：這天 key 過的單</button><div id="viewList" hidden style="margin-bottom:14px"></div><button id="closeBtn" style="width:100%">關店：今天的單全部匯出 Excel</button><p id="closeMsg" style="font-size:14px;color:var(--mute);margin-top:6px">把這天所有客戶的單下載成一個檔案備份，也會檢查是不是都上傳到雲端了。</p></section>
+<section id="vClose" class="day"><button id="closeBtn" style="width:100%">關店：今天的單全部匯出 Excel</button><p id="closeMsg" style="font-size:14px;color:var(--mute);margin-top:6px">把這天所有客戶的單下載成一個檔案備份，也會檢查是不是都上傳到雲端了。</p></section>
 <section id="vOrderList" class="day">
   <label class="baltog" id="balTog" hidden><input type="checkbox" id="balOn"> 顯示這位客戶的累積金額</label>
   <div class="bal" id="bal" hidden><div class="bal-h"><div><span id="balLbl">累積未付</span><b id="balAmt" class="num">$0</b></div><button class="mini" id="payBtn">已付（收款）</button></div><p id="balSub"></p><div id="payList"></div></div>
@@ -497,19 +497,15 @@ function drawCusts(){if(window.drawNewCust)drawNewCust();
 function watchDay(){
   const d=$("oDate").value||today(),m=d.slice(0,7);$("oWk").textContent="（星期"+wk(d)+"）";
   
-  if(m!==dayMonth||!unsubDay){unsubDay&&unsubDay();dayMonth=m;unsubDay=sub(m,o=>{dayOrders=o;drawDay();drawCusts();drawPred();drawView()})}else drawDay();
+  if(m!==dayMonth||!unsubDay){unsubDay&&unsubDay();dayMonth=m;unsubDay=sub(m,o=>{dayOrders=o;drawDay();drawCusts();drawPred()})}else drawDay();
 }
-function drawView(){if($("viewList").hidden)return;const d=$("oDate").value||today(),l=dayOrders.filter(o=>o.date===d).sort((a,b)=>(b.ts||0)-(a.ts||0));
-  $("viewBtn").textContent=`收起：${d===today()?"今天":md(d)}（${wk(d)}）key 過的單（${l.length} 張・${money(l.reduce((t,o)=>t+o.total,0))}）`;
-  $("viewList").innerHTML=l.length?l.map(o=>orderCard(o,true)).join(""):'<div class="empty">這天還沒有單</div>'}
-$("viewBtn").onclick=()=>{const v=$("viewList");v.hidden=!v.hidden;if(v.hidden)$("viewBtn").textContent="檢視：這天 key 過的單";else drawView()};
 function isAdd(o,pool){return pool.some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)}
 const ADD=`<span class="addtag">追加</span>`;
 function byTime(list){return [...list].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts)}
 function owedRow(o){if(!o.acc||balC!==o.customer)return "";const c=dueChain(),i=c.all.findIndex(x=>x.id===o.id);if(i<0)return "";
   return `<span class="owed">欠款 ${money(c.due[i])}</span>`}
 function orderCard(o,withEdit){
-  return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center">${owedRow(o)}<b class="num">${money(o.total)}</b><button class="mini" data-po="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}</ul></div>`;
+  return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center">${owedRow(o)}<b class="num">${money(o.total)}</b><button class="mini" data-po="${esc(o.id)}">檢視</button><button class="mini" data-pd="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}</ul></div>`;
 }
 let balC=null,balUn=[],balOrd=[],balPay=[];
 
@@ -545,7 +541,7 @@ function drawDay(){
   $("dayTitle").innerHTML=`${esc(c)}　${d===today()?"今天":md(d)}（${wk(d)}）的出貨 <span id="dayTot"></span>`;
   const t=$("dayTot");if(t)t.textContent=list.length?`${list.length} 張・${money(list.reduce((s,o)=>s+o.total,0))}`:"";
 }
-$("oDate").addEventListener("change",()=>{watchDay();drawPred();drawView()});
+$("oDate").addEventListener("change",()=>{watchDay();drawPred()});
 document.addEventListener("click",async e=>{
   const ed=e.target.closest("[data-ed]"),del=e.target.closest("[data-del]");
   if(ed){const o=[...dayOrders,...repOrders].find(x=>x.id===ed.dataset.ed);if(!o)return;
@@ -749,6 +745,8 @@ function stmtBody(n,detail){
 const STMT_CSS=`body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#111;margin:24px}h1{font-size:26px;text-align:center;margin:0 0 12px;letter-spacing:.3em}.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:15px;border-bottom:2px solid #111;padding-bottom:8px}table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}th,td{border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:middle}th{background:#f3eadb}.n{text-align:right;white-space:nowrap}.b{font-weight:700}.d{white-space:nowrap}tfoot td{font-size:17px;font-weight:700;background:#f3eadb}.day{margin-top:16px;break-inside:avoid}.day h2{font-size:17px;margin:0 0 4px}.day table{margin-top:4px}tfoot td{font-size:15px}.grand{text-align:right;font-size:20px;margin-top:18px;border-top:2px solid #111;padding-top:8px}.box{display:inline-block;border:2px solid #111;padding:0 6px;border-radius:4px;font-weight:700;letter-spacing:0;line-height:1.3}@page{margin:12mm}`;
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-print]");
+  const pd=e.target.closest("[data-pd]");
+  if(pd){const o=[...dayOrders,...repOrders,...(lastSaved?[lastSaved]:[])].find(x=>x.id===pd.dataset.pd);if(o)passPrint(orderBody(o))}
   const po=e.target.closest("[data-po]");
   if(po){const o=[...dayOrders,...repOrders,...(lastSaved?[lastSaved]:[])].find(x=>x.id===po.dataset.po);if(o)showPv(orderBody(o),`${o.customer} ${+o.date.split("-")[1]}月${+o.date.split("-")[2]}日 出貨單`)}
   if(b){const n=b.dataset.print,dt=b.dataset.kind==="d";showPv(stmtBody(n,dt),`${n} ${monTxt($("rFrom").value,$("rTo").value)} ${dt?"對帳單":"帳單"}`)}
