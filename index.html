@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 11:34 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 11:36 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -486,9 +486,14 @@ function orderCard(o,withEdit){
   return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center"><b class="num">${money(o.total)}</b><button class="mini" data-po="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}</ul></div>`;
 }
 let balC=null,balUn=[],balOrd=[],balPay=[];
+// balances restart from 12/31 11:43: each customer's last slip before then is the starting 累積未付; older slips and payments are not counted
+const BAL_T0=1798688178241;
+function balFrom(all){const k=x=>[x.date,x.ts||0],lt=(a,b)=>a[0]<b[0]||(a[0]===b[0]&&a[1]<b[1]);
+  const old=all.filter(o=>(o.ts||0)<BAL_T0);if(!old.length)return all;const base=old.reduce((m,o)=>lt(k(m),k(o))?o:m);
+  return all.filter(o=>!lt(k(o),k(base)))}
 function watchBal(c){if(c===balC)return;balUn.forEach(f=>f());balUn=[];balC=c;balOrd=[];balPay=[];drawBal();if(!c||!db)return;
-  balUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{balOrd=s.docs.map(d=>d.data());drawBal()},()=>{}));
-  balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.trip);drawBal()},()=>{}))}
+  balUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{balOrd=balFrom(s.docs.map(d=>d.data()));drawBal()},()=>{}));
+  balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.trip&&(x.ts||0)>=BAL_T0);drawBal()},()=>{}))}
 function drawBal(){const c=balC,on=!!c&&(meta.balCusts||[]).includes(c);$("cashOn").disabled=!c;$("cashOn").checked=!!c&&(meta.cashCusts||[]).includes(c);$("balTog").hidden=!c;$("balOn").checked=on;$("bal").hidden=!on;if(!on)return;
   const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0),due=A-B;
   $("balLbl").textContent=c+" 累積未付";$("balAmt").textContent=money(due);
