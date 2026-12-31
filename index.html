@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 21:03 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 21:07 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -142,7 +142,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
   <div class="slip">
     <div class="slip-h">
       <div><label class="f" for="oDate">出貨日期 <b id="oWk" style="color:var(--ink);font-size:15px"></b></label><input type="date" id="oDate"></div>
-      <div><label class="baltog" id="cashTog" style="margin-bottom:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="cashOn"> 現金收款</label><label class="f" for="oCust">客戶</label><div class="sg"><input id="oCust" placeholder="輸入或選擇客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div><button type="button" id="newCust" hidden style="margin-top:8px;width:100%;border:2px dashed var(--red);color:var(--red);font-weight:900"></button><datalist id="custList"></datalist><label class="f" for="oNote" style="margin-top:8px">備註</label><input id="oNote" placeholder="要寫什麼都可以" autocomplete="off" style="font-size:15px;padding:5px 10px;min-height:0;height:36px"><label class="baltog" style="margin-top:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="oNoteP"> 備註印在單上</label></div>
+      <div><label class="baltog" id="cashTog" style="margin-bottom:6px;color:var(--ink);font-weight:700"><input type="checkbox" id="cashOn"> 現金收款</label><label class="f" for="oCust">客戶</label><div class="sg"><input id="oCust" placeholder="輸入或選擇客戶名稱" autocomplete="off"><div class="sg-list" hidden></div></div><button type="button" id="newCust" hidden style="margin-top:8px;width:100%;border:2px dashed var(--red);color:var(--red);font-weight:900"></button><datalist id="custList"></datalist><label class="f" for="oNote" style="margin-top:8px">備註</label><input id="oNote" placeholder="要寫什麼都可以" autocomplete="off" style="font-size:13px;padding:3px 8px;min-height:0;height:28px;max-width:320px"><label class="baltog" style="margin-top:4px;color:var(--ink);font-weight:500;font-size:13px"><input type="checkbox" id="oNoteP" style="width:18px;height:18px"> 備註印在單上</label></div>
     </div>
     <div class="picker" id="picker"></div>
     <div class="lines">
@@ -833,7 +833,7 @@ function passPrint(body){
 function orderBody(o){const ac=o.acc&&balC===o.customer?dueCalc(o):null;if(ac)dueMark={oid:o.id,ids:ac.ids};
   return `<h1>禾華食品　出貨單</h1><p class="meta"><b>客戶：${esc(o.customer)}</b><span>日期：${esc(o.date.replace(/-/g,"/"))}（${wk(o.date)}）${isAdd(o,[...dayOrders,...repOrders])?" <span class='box'>追加</span>":""}</span></p>
 <table><thead><tr><th>品項</th><th class="n">數量</th><th class="n">單價</th><th class="n">金額</th></tr></thead><tbody>${o.items.map(i=>`<tr><td>${esc(i.name)}${i.up?" <span class='box'>漲價</span>":""}${i.note?"（"+esc(i.note)+"）":""}</td><td class="n">${i.qty}</td><td class="n">${money(i.price)}</td><td class="n">${money(i.amt)}</td></tr>`).join("")}${ac?`<tr class="due"><td>◎累積未付</td><td></td><td></td><td class="n">${money(ac.prev)}</td></tr>${ac.P?`<tr class="due"><td>◉已付款</td><td></td><td></td><td class="n">-${money(ac.P)}</td></tr>`:""}`:""}</tbody>
-<tfoot><tr><td colspan="3" class="n">總金額</td><td class="n b">${money(ac?ac.prev+o.total-ac.P:o.total)}</td></tr></tfoot></table>${o.note&&o.noteP?`<p class="onote"><b>備註：${esc(o.note)}</b></p>`:""}`;
+<tfoot><tr><td colspan="3" class="n">總金額</td><td class="n b">${money(ac?ac.prev+o.total-ac.P:o.total)}</td></tr></tfoot></table>${o.note&&o.noteP?`<p class="onote" style="font-size:18px">備註：${esc(o.note)}</p>`:""}`;
 }
 // running balance for ticked customers, counting this order once
 let dueMark=null;
