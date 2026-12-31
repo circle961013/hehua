@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 21:07 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 22:59 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -916,8 +916,14 @@ function mcImport(){let v=null;try{v=localStorage.getItem("mcImp")}catch(e){}if(
   const add=v.split("|").map(x=>x.trim()).filter(Boolean);meta.monthCusts=[...new Set([...(meta.monthCusts||[]),...add])];drawMc();
   db.doc("meta/book").set(meta).then(()=>{$("mcBox").open=true;$("mcBox").scrollIntoView({behavior:"smooth"})}).catch(()=>{$("mcRes").textContent="儲存失敗，請再開一次連結"})}
 function route(){const r=location.hash==="#report",cl=location.hash==="#collect",mo=location.hash==="#monthly";$("vCollect").hidden=!cl;$("tCollect").className=cl?"on":"";$("vMonth").hidden=!mo;$("tMonth").className=mo?"on":"";if(mo){watchMon();$("vOrder").hidden=$("vOrderList").hidden=$("vReport").hidden=$("vClose").hidden=true;$("tOrder").className=$("tReport").className="";return}if(cl){watchCol();$("vOrder").hidden=$("vOrderList").hidden=$("vReport").hidden=$("vClose").hidden=true;$("tOrder").className=$("tReport").className="";return}if(r){const c=$("oCust").value.trim();if(c){$("rCust").value=c;drawRep()}}$("vOrder").hidden=r;$("vOrderList").hidden=r||!($("oCust").value.trim()||keepCust);$("vReport").hidden=!r;$("vClose").hidden=r;$("tOrder").className=r?"":"on";$("tReport").className=r?"on":""}
+// one-time import of paper 月結 amounts from a link (#md=YYYY-MM~name:amt|name:amt...); names stay in the link, not in this file
+function mdHash(){if(!location.hash.startsWith("#md="))return false;try{localStorage.setItem("mdImp",decodeURIComponent(location.hash.slice(4)))}catch(e){}history.replaceState(null,"",location.pathname+"#monthly");route();mdImport();return true}
+async function mdImport(){let v=null;try{v=localStorage.getItem("mdImp")}catch(e){}if(!v)return;if(mode!=="db"||!db){$("mMsg").textContent="有 12 月的金額等著存進去，請先登入";return}
+  localStorage.removeItem("mdImp");const [m,body]=v.split("~"),list=body.split("|").map(x=>{const i=x.lastIndexOf(":");return [x.slice(0,i).trim(),+x.slice(i+1)]}).filter(x=>x[0]&&x[1]>=0);
+  try{const bt=db.batch();list.forEach(([c,a])=>bt.set(db.collection("monthly").doc(mId(c,m)),{customer:c,month:m,amt:a},{merge:true}));await bt.commit();
+    $("mMsg").style.color="var(--ink)";$("mMsg").textContent=`已存好 ${list.length} 位客人 ${+m.slice(5)} 月的金額`}catch(e){localStorage.setItem("mdImp",v);$("mMsg").textContent="儲存失敗，請再開一次連結"}}
 function mcHash(){if(!location.hash.startsWith("#mc="))return false;try{localStorage.setItem("mcImp",decodeURIComponent(location.hash.slice(4)))}catch(e){}history.replaceState(null,"",location.pathname+"#report");route();mcImport();return true}
-addEventListener("hashchange",()=>{if(!mcHash())route()});setTimeout(mcPend,900);
+addEventListener("hashchange",()=>{if(!mcHash()&&!mdHash())route()});setTimeout(mdHash,0);setTimeout(mcPend,900);
 
 /* ---------- 收款 ---------- */
 const WHO=["豪","城","林","顏","男","緯"];let cWho="",cDay="",cUn=[],cOrd=[],cPay=[],cSel=new Set();
@@ -1060,7 +1066,7 @@ auth.onAuthStateChanged(u=>{
   $("gate").hidden=true;b.textContent="登出";b.onclick=()=>auth.signOut().then(()=>location.reload());
   mode="db";checkSave();
   if(started)return;started=true;start();
-  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{},monthCusts:v.monthCusts||[],notes:v.notes||{}};drawMc();drawMGrid();mcImport();drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
+  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{},monthCusts:v.monthCusts||[],notes:v.notes||{}};drawMc();drawMGrid();mcImport();mdImport();drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
 });
 }
 </script>
