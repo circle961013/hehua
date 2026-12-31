@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 15:53 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 15:54 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -236,6 +236,8 @@ body.padopen{padding-bottom:340px}
 #cList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(min-width:700px){#cList{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #cList .empty{grid-column:1/-1}
+#mGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}@media(min-width:700px){#mGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#mGrid button{background:var(--card);color:var(--ink);border:1.5px solid var(--soft);border-radius:10px;padding:10px 8px;font-weight:900;font-size:15px;line-height:1.25;overflow-wrap:anywhere;min-height:48px}#mGrid button.on{border-color:var(--ink);background:var(--peach)}
 .crow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:relative;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1.5px solid var(--soft);border-radius:10px;padding:8px 8px 8px 34px;min-width:0;cursor:pointer}
 .crow input{position:absolute;left:8px;top:9px;width:20px;height:20px;min-height:0;margin:0}
 .crow:has(input:checked){border-color:var(--ink);background:var(--peach)}
@@ -270,6 +272,7 @@ body.padopen{padding-bottom:340px}
 <div class="ask" id="ask" hidden><div class="ask-b"><p id="askT"></p><div class="ask-r"><span id="askW"></span><span id="askA"></span></div><div class="bt"><button id="askNo">取消</button><button class="ok" id="askOk">確認</button></div></div></div>
 <section id="vMonth" hidden>
   <div><label class="f" for="mCust">客戶</label><div class="sg"><input id="mCust" placeholder="選擇客戶" autocomplete="off"><div class="sg-list" hidden></div></div></div>
+  <div id="mGrid"></div>
   <div id="mBody" hidden>
     <h2 id="mTitle" style="font-size:18px;margin:16px 0 8px"></h2>
     <div id="mList"></div>
@@ -994,7 +997,9 @@ function watchMon(){const c=$("mCust").value.trim();if(c===mC&&mUn.length)return
   mUn.push(db.collection("monthly").where("customer","==",c).onSnapshot(s=>{mDocs=s.docs.map(d=>({id:d.id,...d.data()}));drawMon()},()=>{}));
   mUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{mOrd=s.docs.map(d=>d.data());drawMon()},()=>{}))}
 $("mCust").addEventListener("change",watchMon);$("mCust").addEventListener("input",()=>{if(!$("mCust").value.trim())watchMon()});
-function drawMon(){const c=mC;$("mBody").hidden=!c;if(!c)return;
+function drawMGrid(){const l=meta.monthCusts||[];$("mGrid").innerHTML=l.map(n=>`<button data-mc="${esc(n)}"${n===mC?' class="on"':""}>${esc(n)}</button>`).join("")}
+$("mGrid").addEventListener("click",e=>{const b=e.target.closest("[data-mc]");if(!b)return;const n=b.dataset.mc;$("mCust").value=n===mC?"":n;watchMon();if($("mCust").value)setTimeout(()=>$("mBody").scrollIntoView({behavior:"smooth",block:"start"}),50)});
+function drawMon(){drawMGrid();const c=mC;$("mBody").hidden=!c;if(!c)return;
   const auto={};mOrd.forEach(o=>{const m=(o.date||"").slice(0,7);if(m)auto[m]=(auto[m]||0)+(o.total||0)});
   const dm={};mDocs.forEach(d=>{dm[d.month]=d});
   const months=[...new Set([...Object.keys(auto),...mDocs.filter(d=>d.amt!=null||d.paid).map(d=>d.month)])].sort().reverse();
@@ -1039,7 +1044,7 @@ auth.onAuthStateChanged(u=>{
   $("gate").hidden=true;b.textContent="登出";b.onclick=()=>auth.signOut().then(()=>location.reload());
   mode="db";checkSave();
   if(started)return;started=true;start();
-  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{},monthCusts:v.monthCusts||[]};drawMc();mcImport();drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
+  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{},monthCusts:v.monthCusts||[]};drawMc();drawMGrid();mcImport();drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
 });
 }
 </script>
