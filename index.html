@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 23:19 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 23:23 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -624,6 +624,12 @@ const exportXls=async(bill,opt={})=>{
   const rocOf=c=>roc0+pTag(c);
   const isAdd2=o=>(ext[o.customer]?ext[o.customer].os:pool).some(x=>x.id!==o.id&&x.customer===o.customer&&x.date===o.date&&x.ts<o.ts)?"追加":"";
   const grand=list.reduce((s,o)=>s+o.total,0),sheets=[];
+  // 總單 page (meta.mlink branch>總單): goes after the first branch's own pages; one row per branch, like the paper 總單
+  const ml=meta.mlink||{},grpOf=c=>{const k=nm(c),par=ml[k];if(!par||Object.keys(ml).find(x=>ml[x]===par)!==k||ext[c]&&ext[c].half)return null;
+    const br=Object.keys(ml).filter(x=>ml[x]===par).map(b=>[b,osOf(b).reduce((t,o)=>t+o.total,0)]);return {par,br}};
+  const grpRows=(g,roc,top)=>{const rows=[[T("禾華食品 貨款結算表"),T(""),T("")],[N(g.par),C(roc,5),C("",5)],[H("日"),H("金額"),H("追加")]];let t=0;
+    for(let i=1;i<=31;i++){const b=g.br[i-1];if(b)t+=b[1];rows.push([C(String(i),4),N(b?b[0]:""),N(b?b[1]:"")])}
+    rows.push([H("共"),N(0),N(t)],[H("總金額"),N(""),N(t)]);return {rows,merge:[`A${top}:C${top}`,`B${top+1}:C${top+1}`]}};
   const C=(v,st)=>({v,st:st||0}),H=v=>C(v,2),T=v=>C(v,3),N=v=>C(v,1);
   if(opt.all||opt.stmt&&!fc){const cs=custs();let t1=0,t2=0;
     const rows=[[T(opt.title||"禾華食品 客戶總表"),T(""),T(""),T("")],[N("期間："+a.replace(/-/g,"/")+(a===b?"":" ～ "+b.replace(/-/g,"/"))),N(""),N(""),N("")],[H("客戶"),H("金額"),H("追加"),H("合計")]];
@@ -644,8 +650,9 @@ const exportXls=async(bill,opt={})=>{
       os.forEach(o=>{const add=isAdd2(o);tot+=o.total;
         o.items.forEach((i,k)=>rows.push([C(k?"":rd(o.date)+(add?" 追加":""),k?0:4),N(i.name+(i.up?"（漲價）":"")),N(i.qty),N(i.price),N(i.amt)]));
         rows.push([N(""),N(""),N(""),H("小計"),N(o.total)])});
-      rows.push([H("總金額"),N(""),N(""),N(""),N(tot)]);
-      sheets.push({name:shn(c),rows,cols:[16,16,12,8,12],breaks:[st-1],merge:["A1:C1","B2:C2",`A${st}:E${st}`,`B${st+1}:E${st+1}`]})})}
+      rows.push([H("總金額"),N(""),N(""),N(""),N(tot)]);const g=grpOf(c),br=[st-1],mg=["A1:C1","B2:C2",`A${st}:E${st}`,`B${st+1}:E${st+1}`];
+      if(g){rows.push([],[]);const top=rows.length+1,x=grpRows(g,roc,top);rows.push(...x.rows);br.push(top-1);mg.push(...x.merge)}
+      sheets.push({name:shn(c),rows,cols:[16,16,12,8,12],breaks:br,merge:mg})})}
   else if(bill){
     const [y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);
     const roc=y1===y2&&m1===m2?`${y1-1911}年${m1}月`:y1===y2?`${y1-1911}年${m1}-${m2}月`:`${y1-1911}年${m1}月-${y2-1911}年${m2}月`;
@@ -654,8 +661,9 @@ const exportXls=async(bill,opt={})=>{
       const rows=[[T("禾華食品 貨款結算表"),T(""),T("")],[N("客戶："+nm(c)),C(roc,5),C("",5)],[H("日期"),H("金額"),H("追加")]];
       days.forEach(d=>{let v1=0,v2=0;os.filter(o=>o.date===d).forEach(o=>isAdd2(o)?v2+=o.total:v1+=o.total);s1+=v1;s2+=v2;
         rows.push([C(rd(d),4),N(v1||""),N(v2||"")])});
-      rows.push([H("共"),N(s1),N(s2)],[H("總金額"),N(""),N(s1+s2)]);
-      sheets.push({name:shn(c),rows,cols:[16,16,12],merge:["A1:C1","B2:C2"]})})}
+      rows.push([H("共"),N(s1),N(s2)],[H("總金額"),N(""),N(s1+s2)]);const g=grpOf(c),br=[],mg=["A1:C1","B2:C2"];
+      if(g){rows.push([],[]);const top=rows.length+1,x=grpRows(g,roc,top);rows.push(...x.rows);br.push(top-1);mg.push(...x.merge)}
+      sheets.push({name:shn(c),rows,cols:[16,16,12],breaks:br,merge:mg})})}
   else{const rows=[["日期","客戶","追加","品項","數量","單價","金額"].map(H)];
     list.forEach(o=>{const add=isAdd2(o);
       o.items.forEach((i,k)=>rows.push([N(k?"":o.date+"（"+wk(o.date)+"）"),N(k?"":o.customer),N(k?"":add),N(i.name+(i.up?"（漲價）":"")),N(i.qty),N(i.price),N(i.amt)]));
@@ -674,7 +682,7 @@ const makeXlsx=sheets=>{
     const rows=sh.rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((c,ci)=>{const ref=col(ci)+(ri+1);
       if(c.v===""||c.v==null)return `<c r="${ref}" s="${c.st}"/>`;
       return typeof c.v==="number"?`<c r="${ref}" s="${c.st}"><v>${c.v}</v></c>`:`<c r="${ref}" s="${c.st}" t="inlineStr"><is><t>${esc(c.v)}</t></is></c>`}).join("")+`</row>`).join("");
-    files[`xl/worksheets/sheet${si+1}.xml`]=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>${sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows}</sheetData>${sh.merge?`<mergeCells count="${sh.merge.length}">${sh.merge.map(r=>`<mergeCell ref="${r}"/>`).join("")}</mergeCells>`:""}<pageMargins left="0.5" right="0.5" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" fitToWidth="1" fitToHeight="0"/>${sh.breaks?`<rowBreaks count="${sh.breaks.length}" manualBreakCount="${sh.breaks.length}">${sh.breaks.map(r=>`<brk id="${r}" max="16383" man="1"/>`).join("")}</rowBreaks>`:""}</worksheet>`});
+    files[`xl/worksheets/sheet${si+1}.xml`]=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>${sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows}</sheetData>${sh.merge?`<mergeCells count="${sh.merge.length}">${sh.merge.map(r=>`<mergeCell ref="${r}"/>`).join("")}</mergeCells>`:""}<pageMargins left="0.5" right="0.5" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" fitToWidth="1" fitToHeight="0"/>${sh.breaks&&sh.breaks.length?`<rowBreaks count="${sh.breaks.length}" manualBreakCount="${sh.breaks.length}">${sh.breaks.map(r=>`<brk id="${r}" max="16383" man="1"/>`).join("")}</rowBreaks>`:""}</worksheet>`});
   files["[Content_Types].xml"]=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`;
   files["_rels/.rels"]=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
   files["xl/workbook.xml"]=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${esc(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`;
