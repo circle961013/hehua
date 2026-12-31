@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 23:29 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 23:35 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -198,7 +198,7 @@ body.padopen{padding-bottom:340px}
 .addtag{display:inline-block;border:2px solid var(--red);color:var(--red);font-size:12px;font-weight:900;padding:1px 8px;border-radius:999px;vertical-align:middle}
 .mini.danger{color:var(--red);border-color:var(--red)}
 </style>
-<section id="vClose" class="day"><button id="closeBtn" style="width:100%">關店：今天的單全部匯出 Excel</button><p id="closeMsg" style="font-size:14px;color:var(--mute);margin-top:6px">把這天所有客戶的單下載成一個檔案備份，也會檢查是不是都上傳到雲端了。</p></section>
+<section id="vClose" class="day"><button id="closeBtn" style="width:100%">關店：今天的單全部匯出 Excel</button><p id="closeMsg" style="font-size:14px;color:var(--mute);margin-top:6px">把這天所有客戶的單下載成一個檔案備份，也會檢查是不是都上傳到雲端了。</p><div id="mailRow" hidden style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="mailBtn" class="primary">寄月結 email 給自己</button><button id="mailSet" class="mini">改收信 email</button></div></section>
 <section id="vOrderList" class="day">
   <label class="baltog" id="balTog" hidden><input type="checkbox" id="balOn"> 顯示這位客戶的累積金額</label>
   <div class="bal" id="bal" hidden><div class="bal-h"><div><span id="balLbl">累積未付</span><b id="balAmt" class="num">$0</b></div><button class="mini" id="payBtn">已付（收款）</button></div><p id="balSub"></p><div id="payList"></div></div>
@@ -722,7 +722,24 @@ $("closeBtn").onclick=async()=>{const d=$("oDate").value||today(),m=$("closeMsg"
   m.textContent="檢查上傳中…";let ok=false;
   try{ok=await Promise.race([db.waitForPendingWrites().then(()=>true),new Promise(r=>setTimeout(()=>r(false),8000))])}catch(e){}
   await exportXls(false,{a:d,b:d,pool:dayOrders,all:true,m,title:"禾華食品 關店日報",name:`${md(d)} 關店 出貨明細.xlsx`});
-  m.textContent=(ok?"✅ 全部的單都已上傳到雲端。":"⚠️ 還有單沒上傳成功，請連上網路後再按一次。")+"今天的單已下載成 Excel 備份。"};
+  m.textContent=(ok?"✅ 全部的單都已上傳到雲端。":"⚠️ 還有單沒上傳成功，請連上網路後再按一次。")+"今天的單已下載成 Excel 備份。";$("mailRow").hidden=false};
+// 關店 email: today's slips of 月結 / 半月結 customers, and each one's total so far in their own period; opens the Mail app, the person presses send
+async function askMail(){const v=prompt("收信的 email 是？",meta.mail||"");if(v===null)return false;const t=v.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)){alert("email 格式不對");return false}
+  meta.mail=t;try{await db.doc("meta/book").set(meta)}catch(e){}return true}
+$("mailSet").onclick=askMail;
+$("mailBtn").onclick=async()=>{if(mode!=="db"){$("closeMsg").textContent="請先登入";return}if(!meta.mail&&!(await askMail()))return;
+  const d=$("oDate").value||today(),cyc=meta.cycle||{},who=[...new Set([...(meta.monthCusts||[]),...Object.keys(cyc)])],W=new Set(who);
+  const [y,mo,dd]=d.split("-").map(Number),from=ymd(new Date(y,mo-2,1));let all=[];
+  try{const q=await db.collection("orders").where("date",">=",from).get();all=q.docs.map(x=>({id:x.id,...x.data()})).filter(o=>o.date<=d&&W.has(o.customer))}catch(e){$("closeMsg").textContent="讀取失敗，請再按一次";return}
+  const start=c=>{const v=cyc[c];if(v==="h")return d.slice(0,8)+(dd<=15?"01":"16");if(v)return dd>v?ymd(new Date(y,mo-1,v+1)):ymd(new Date(y,mo-2,v+1));return d.slice(0,8)+"01"};
+  const sd=x=>`${+x.slice(5,7)}/${+x.slice(8)}`,L=[`禾華食品 ${sd(d)}（${wk(d)}）月結客人`,"","【今天的出貨】"];
+  const td=all.filter(o=>o.date===d).sort((a,b)=>(a.ts||0)-(b.ts||0));
+  td.forEach(o=>{L.push(`${o.customer}${isAdd(o,all)?"（追加）":""}：${(o.items||[]).map(i=>`${i.name} ${i.qty}${i.unit||""}×${money(i.price)}`).join("、")}　共 ${money(o.total)}`)});
+  if(!td.length)L.push("今天沒有月結客人的單");
+  L.push("","【到今天累積】");let g=0;
+  who.forEach(c=>{const s0=start(c),t=all.filter(o=>o.customer===c&&o.date>=s0).reduce((a,o)=>a+(o.total||0),0);if(t>0){g+=t;L.push(`${c}（${sd(s0)}～${sd(d)}）${money(t)}`)}});
+  L.push(`合計 ${money(g)}`);
+  location.href="mailto:"+encodeURIComponent(meta.mail)+"?subject="+encodeURIComponent(`禾華 ${sd(d)} 月結客人出貨`)+"&body="+encodeURIComponent(L.join("\n"))};
 $("rImpBtn").onclick=()=>{$("imp").hidden=false;$("impTxt").focus()};
 $("impX").onclick=()=>{$("imp").hidden=true};
 $("impDel").onclick=async()=>{const b=$("impDel"),m=$("impMsg");
@@ -1090,7 +1107,7 @@ auth.onAuthStateChanged(u=>{
   $("gate").hidden=true;b.textContent="登出";b.onclick=()=>auth.signOut().then(()=>location.reload());
   mode="db";checkSave();
   if(started)return;started=true;start();
-  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{},monthCusts:v.monthCusts||[],notes:v.notes||{},mlink:v.mlink||{}};drawMc();drawMGrid();mcImport();mdImport();drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
+  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{},monthCusts:v.monthCusts||[],notes:v.notes||{},mlink:v.mlink||{},mail:v.mail||""};drawMc();drawMGrid();mcImport();mdImport();drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
 });
 }
 </script>
