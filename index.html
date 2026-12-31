@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 23:04 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 23:12 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -925,8 +925,11 @@ function route(){const r=location.hash==="#report",cl=location.hash==="#collect"
 // one-time import of paper 月結 amounts from a link (#md=YYYY-MM~name:amt|name:amt...); names stay in the link, not in this file
 function mdHash(){if(!location.hash.startsWith("#md="))return false;try{localStorage.setItem("mdImp",decodeURIComponent(location.hash.slice(4)))}catch(e){}history.replaceState(null,"",location.pathname+"#monthly");route();mdImport();return true}
 async function mdImport(){let v=null;try{v=localStorage.getItem("mdImp")}catch(e){}if(!v)return;if(mode!=="db"||!db){$("mMsg").textContent="有 12 月的金額等著存進去，請先登入";return}
-  localStorage.removeItem("mdImp");const [m,body,add]=v.split("~"),list=body.split("|").map(x=>{const i=x.lastIndexOf(":");return [x.slice(0,i).trim(),+x.slice(i+1)]}).filter(x=>x[0]&&x[1]>=0);
+  localStorage.removeItem("mdImp");const [m,body,add,ren]=v.split("~"),list=body.split("|").map(x=>{const i=x.lastIndexOf(":");return [x.slice(0,i).trim(),+x.slice(i+1)]}).filter(x=>x[0]&&x[1]>=0);
   try{const bt=db.batch();list.forEach(([c,a])=>bt.set(db.collection("monthly").doc(mId(c,m)),{customer:c,month:m,amt:a},{merge:true}));await bt.commit();
+    // ren = "old>new|...": the old name was a misreading; drop its month and use the new name in the list
+    if(ren){for(const r of ren.split("|")){const [a,b]=r.split(">");if(!a||!b)continue;await db.collection("monthly").doc(mId(a,m)).delete().catch(()=>{});
+      meta.monthCusts=(meta.monthCusts||[]).map(x=>x===a?b:x)}if(!add){meta.monthCusts=[...new Set(meta.monthCusts)];await db.doc("meta/book").set(meta);drawMc();drawMGrid()}}
     if(add){meta.monthCusts=[...new Set([...(meta.monthCusts||[]),...add.split("|").filter(Boolean)])];await db.doc("meta/book").set(meta);drawMc();drawMGrid()}
     $("mMsg").style.color="var(--ink)";$("mMsg").textContent=`已存好 ${list.length} 位客人 ${+m.slice(5)} 月的金額`}catch(e){localStorage.setItem("mdImp",v);$("mMsg").textContent="儲存失敗，請再開一次連結"}}
 function mcHash(){if(!location.hash.startsWith("#mc="))return false;try{localStorage.setItem("mcImp",decodeURIComponent(location.hash.slice(4)))}catch(e){}history.replaceState(null,"",location.pathname+"#report");route();mcImport();return true}
