@@ -55,10 +55,11 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 </style>
 <div class="wrap">
 <header>
-  <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
+  <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 00:13 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 00:16 更新</div>
 </header>
+<div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p><div id="mailRow" hidden style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="mailBtn" class="primary">寄月結 email 給自己</button><button id="mailSet" class="mini">改收信 email</button></div></div>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
 .xrow td{background:var(--peach)}.xnote{font-size:13px;color:var(--mute)}.chip.xk{border-color:var(--ink);font-weight:900}
@@ -198,7 +199,7 @@ body.padopen{padding-bottom:340px}
 .addtag{display:inline-block;border:2px solid var(--red);color:var(--red);font-size:12px;font-weight:900;padding:1px 8px;border-radius:999px;vertical-align:middle}
 .mini.danger{color:var(--red);border-color:var(--red)}
 </style>
-<section id="vClose" class="day"><button id="closeBtn" style="width:100%">關店：今天的單全部匯出 Excel</button><p id="closeMsg" style="font-size:14px;color:var(--mute);margin-top:6px">把這天所有客戶的單下載成一個檔案備份，也會檢查是不是都上傳到雲端了。</p><div id="mailRow" hidden style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="mailBtn" class="primary">寄月結 email 給自己</button><button id="mailSet" class="mini">改收信 email</button></div></section>
+<section id="vClose" hidden></section>
 <section id="vOrderList" class="day">
   <label class="baltog" id="balTog" hidden><input type="checkbox" id="balOn"> 顯示這位客戶的累積金額</label>
   <div class="bal" id="bal" hidden><div class="bal-h"><div><span id="balLbl">累積未付</span><b id="balAmt" class="num">$0</b></div><button class="mini" id="payBtn">已付（收款）</button></div><p id="balSub"></p><div id="payList"></div></div>
@@ -725,7 +726,7 @@ $("mcSave").onclick=async()=>{if(mode!=="db"){$("mcRes").textContent="請先登�
   try{await db.doc("meta/book").set(meta)}catch(e){$("mcRes").textContent="儲存失敗，請再試一次"}};
 $("rXls").onclick=()=>exportXls(false);$("rXlsD").onclick=()=>exportXls(false,{stmt:true,title:"禾華食品 月底結帳總表"});$("rXlsB").onclick=()=>exportXls(true);
 $("rAll").onclick=()=>{const a=$("rFrom").value,b=$("rTo").value;exportXls(true,{all:true,title:"禾華食品 月底結帳總表",name:`全部客戶 ${a&&b?monTxt(a,b):""} 月底結帳.xlsx`})};
-$("closeBtn").onclick=async()=>{const d=$("oDate").value||today(),m=$("closeMsg");
+$("closeBtn").onclick=async()=>{const d=$("oDate").value||today(),m=$("closeMsg");$("closeBox").hidden=false;
   if(!dayOrders.some(o=>o.date===d)){m.textContent="這天還沒有單";return}
   m.textContent="檢查上傳中…";let ok=false;
   try{ok=await Promise.race([db.waitForPendingWrites().then(()=>true),new Promise(r=>setTimeout(()=>r(false),8000))])}catch(e){}
