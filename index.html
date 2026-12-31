@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 23:16 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 23:19 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -1044,7 +1044,10 @@ function drawMon(){drawMGrid();const c=mC;$("mBody").hidden=!c;if(!c)return;
 async function mSet(m,v){try{await db.collection("monthly").doc(mId(mC,m)).set({customer:mC,month:m,...v},{merge:true});$("mMsg").textContent=""}catch(e){$("mMsg").textContent="儲存失敗，請再試一次"}}
 $("mList").addEventListener("change",e=>{const m=e.target.dataset.mp;if(!m)return;const on=e.target.checked,[y,mo]=m.split("-"),amt=e.target.closest(".mrow").querySelector("[data-ma]").textContent;
   e.target.checked=!on;
-  askBox(`${+y-1911}年${+mo}月`,mC,amt,on?"確認收款":"改回未收").then(ok=>{if(ok){e.target.checked=on;mSet(m,{paid:on,paidDate:on?today():""})}})});
+  // a 總單 group (meta.mlink branch>總單): ticking one ticks the 總單 and every branch with it
+  const ml=meta.mlink||{},par=ml[mC]||(Object.values(ml).includes(mC)?mC:""),grp=par?[...new Set([par,...Object.keys(ml).filter(k=>ml[k]===par)])].filter(n=>n!==mC):[];
+  askBox(`${+y-1911}年${+mo}月`,mC+(grp.length?"（連同 "+grp.join("、")+"）":""),amt,on?"確認收款":"改回未收").then(ok=>{if(ok){e.target.checked=on;const v={paid:on,paidDate:on?today():""};mSet(m,v);
+    grp.forEach(n=>db.collection("monthly").doc(mId(n,m)).set({customer:n,month:m,...v},{merge:true}).catch(()=>{}))}})});
 function askBox(t,w,a,okTxt){return new Promise(res=>{$("askT").textContent=t;$("askW").textContent=w;$("askA").textContent=a;$("askOk").textContent=okTxt;$("ask").hidden=false;
   const done=v=>{$("ask").hidden=true;$("askOk").onclick=$("askNo").onclick=null;res(v)};$("askOk").onclick=()=>done(true);$("askNo").onclick=()=>done(false)})}
 $("mList").addEventListener("click",e=>{const b=e.target.closest("[data-ma]");if(!b)return;const m=b.dataset.ma;
