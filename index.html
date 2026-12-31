@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 00:24 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 00:31 更新</div>
 </header>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
@@ -546,8 +546,9 @@ $("balOn").onchange=async()=>{const c=balC;if(!c)return;const on=$("balOn").chec
   meta.balCusts=(meta.balCusts||[]).filter(x=>x!==c);if(on)meta.balCusts.push(c);drawBal();
   try{await db.doc("meta/book").set(meta)}catch(e){msg("儲存失敗，請再試一次")}};
 $("payBtn").onclick=async()=>{const c=balC;if(!c)return;if(mode!=="db"){msg("請先登入");return}
-  const A=balOrd.reduce((t,o)=>t+(o.total||0),0),B=balPay.reduce((t,p)=>t+(p.amt||0),0);
-  const v=prompt(c+" 這次收了多少錢？（目前累積未付 "+money(A-B)+"）","");if(v===null)return;
+  // same figure as the black box above (the 累積 chain), not every slip ever added up
+  const ch=dueChain(),cn=ch.all.length,due=(cn?ch.due[cn-1]:0)-ch.after;
+  const v=prompt(c+" 這次收了多少錢？（目前累積未付 "+money(due)+"）","");if(v===null)return;
   const n=parseFloat(String(v).replace(/[$,，\s]/g,""));if(!(n>0)){msg("金額要大於 0");return}
   const id="p"+Date.now()+Math.random().toString(36).slice(2,6),d=today();
   try{await db.collection("pays").doc(id).set({customer:c,date:d,amt:n,ts:Date.now()});msg("已付 "+c+" "+money(n))}catch(e){msg("已付儲存失敗，請再試一次")}};
