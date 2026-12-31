@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 23:01 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 23:04 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -308,7 +308,8 @@ body.padopen{padding-bottom:340px}
   <details id="mcBox" style="margin-top:22px;border:1.5px solid var(--soft);border-radius:12px;padding:10px 12px"><summary style="font-weight:900;cursor:pointer">月結客戶名單 <span id="mcN" style="font-weight:500;color:var(--mute);font-size:14px"></span></summary>
     <p style="font-size:13px;color:var(--mute);margin:8px 0 6px">一行一位客戶。貼上或修改後按「儲存名單」。</p>
     <textarea id="mcTxt" rows="10" style="width:100%;font-size:16px;padding:8px;border-radius:8px;border:1.5px solid var(--soft)"></textarea>
-    <button id="mcSave" style="margin-top:8px">儲存名單</button><div id="mcRes" style="font-size:14px;margin-top:8px;line-height:1.6"></div></details>
+    <button id="mcSave" style="margin-top:8px">儲存名單</button><div id="mcRes" style="font-size:14px;margin-top:8px;line-height:1.6"></div>
+    <div style="margin-top:14px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap">查哪幾位沒有金額：<input type="month" id="mcMon" style="font-size:16px;padding:4px 8px;width:auto"></div><div id="mcNo" style="font-size:15px;margin-top:6px;line-height:1.7"></div></details>
   <div id="imp" hidden><h3 style="font-size:18px;font-weight:900;margin-bottom:6px">匯入舊資料</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">在舊的 Claude 網頁按「複製全部資料（搬家用）」，再貼到下面。</p><textarea id="impTxt" placeholder="貼上這裡"></textarea><label class="ap" style="justify-content:flex-start;margin-top:8px"><input type="checkbox" id="impOnly" checked> 只匯入客戶名單（不要舊的出貨紀錄和價格）</label><div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="primary" id="impGo">開始匯入</button><button id="impX">關閉</button><button id="impDel" class="mini danger">刪掉之前匯入的舊單</button><span id="impMsg" style="font-weight:700"></span></div></div>
 </section>
 </div>
@@ -695,9 +696,14 @@ const makeXlsx=sheets=>{
 $("rCycSel").onchange=async()=>{const c=$("rCust").value.trim(),v=$("rCycSel").value==="h"?"h":+$("rCycSel").value;if(!c)return;if(mode!=="db"){$("rCycMsg").textContent="請先登入";return}
   const cy={...(meta.cycle||{})};if(v)cy[c]=v;else delete cy[c];meta.cycle=cy;
   try{await db.doc("meta/book").set(meta);$("rCycMsg").textContent=v==="h"?"已記住：半月結，匯出時分成 1～15 號、16 號～月底兩張":v?`已記住：上月 ${v+1} 號～本月 ${v} 號`:"已改回月底結"}catch(e){$("rCycMsg").textContent="儲存失敗，請再試一次"}};
+function drawNoAmt(){const m=$("mcMon").value;if(!m){$("mcNo").textContent="";return}const l=meta.monthCusts||[],has=new Set();
+  maOrd.forEach(o=>{if((o.date||"").slice(0,7)===m&&o.total>0)has.add(o.customer)});maDocs.forEach(d=>{if(d.month===m){if(d.amt!=null){if(d.amt>0)has.add(d.customer);else has.delete(d.customer)}}});
+  const no=l.filter(n=>!has.has(n));$("mcNo").innerHTML=mode!=="db"?"請先登入":`${+m.slice(0,4)-1911}年${+m.slice(5)}月：月結 ${l.length} 位，<b>${no.length} 位沒有金額</b>${no.length?"<br>"+no.map(esc).join("、"):""}`}
 function drawMc(){const l=meta.monthCusts||[],all=allCusts();$("mcN").textContent=l.length?`（${l.length} 位）`:"（還沒有）";
   if(document.activeElement!==$("mcTxt"))$("mcTxt").value=l.join("\n");
   $("mcRes").innerHTML="";}
+{const d=new Date();if(d.getDate()<25)d.setMonth(d.getMonth()-1);$("mcMon").value=ymd(d).slice(0,7)}
+$("mcMon").onchange=drawNoAmt;$("mcBox").addEventListener("toggle",()=>{if($("mcBox").open){watchMAll();drawNoAmt()}});
 $("mcSave").onclick=async()=>{if(mode!=="db"){$("mcRes").textContent="請先登入";return}try{localStorage.removeItem("mcImp")}catch(e){}
   meta.monthCusts=[...new Set($("mcTxt").value.split(/\n/).map(x=>x.trim()).filter(Boolean))];$("mcTxt").blur();drawMc();
   try{await db.doc("meta/book").set(meta)}catch(e){$("mcRes").textContent="儲存失敗，請再試一次"}};
@@ -1020,7 +1026,7 @@ function watchMon(){watchMAll();const c=$("mCust").value.trim();if(c===mC&&mUn.l
   mUn.push(db.collection("monthly").where("customer","==",c).onSnapshot(s=>{mDocs=s.docs.map(d=>({id:d.id,...d.data()}));drawMon()},()=>{}));
   mUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{mOrd=s.docs.map(d=>d.data());drawMon()},()=>{}))}
 $("mCust").addEventListener("change",watchMon);$("mCust").addEventListener("input",()=>{if(!$("mCust").value.trim())watchMon()});
-function drawMGrid(){const l=meta.monthCusts||[],u=unpaidSet();$("mGrid").innerHTML=l.map(n=>`<button data-mc="${esc(n)}"${n===mC?' class="on"':""}>${u.has(n)?'<i class="gdot"></i>':""}${esc(n)}</button>`).join("")}
+function drawMGrid(){if($("mcBox").open)drawNoAmt();const l=meta.monthCusts||[],u=unpaidSet();$("mGrid").innerHTML=l.map(n=>`<button data-mc="${esc(n)}"${n===mC?' class="on"':""}>${u.has(n)?'<i class="gdot"></i>':""}${esc(n)}</button>`).join("")}
 $("mGrid").addEventListener("click",e=>{const b=e.target.closest("[data-mc]");if(!b)return;const n=b.dataset.mc;$("mCust").value=n===mC?"":n;watchMon();if($("mCust").value)setTimeout(()=>$("mBody").scrollIntoView({behavior:"smooth",block:"start"}),50)});
 function drawMon(){drawMGrid();const c=mC;$("mBody").hidden=!c;if(!c)return;
   const auto={};mOrd.forEach(o=>{const m=(o.date||"").slice(0,7);if(m)auto[m]=(auto[m]||0)+(o.total||0)});
