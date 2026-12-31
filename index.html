@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1>禾華食品出貨系統</h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：12/31 12:57 更新</div>
+  <div class="ver" id="ver">網頁版本：12/31 14:04 更新</div>
 </header>
 <div id="gate" hidden><h2>請先登入</h2><p>用你的 Google 帳號登入，才看得到和存得了出貨單。</p><button class="primary" id="gateBtn">用 Google 登入</button><p id="gateMsg"></p></div>
 <style>#gate{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;margin:8px 0 18px;text-align:center}#gate[hidden]{display:none}#gate h2{font-size:24px;font-weight:900;margin-bottom:6px}#gate p{color:var(--mute);margin:6px 0 14px}#gateMsg{color:var(--red)!important;font-weight:700}
@@ -302,6 +302,10 @@ body.padopen{padding-bottom:340px}
   <div class="big" id="rBig" hidden><span id="rLabel">本月總額</span><b id="rTotal">$0</b></div>
   <div class="rank" id="rRank"></div>
   <div id="rList"></div>
+  <details id="mcBox" style="margin-top:22px;border:1.5px solid var(--soft);border-radius:12px;padding:10px 12px"><summary style="font-weight:900;cursor:pointer">月結客戶名單 <span id="mcN" style="font-weight:500;color:var(--mute);font-size:14px"></span></summary>
+    <p style="font-size:13px;color:var(--mute);margin:8px 0 6px">一行一位客戶。貼上或修改後按「儲存名單」。名字要跟網頁上的客戶一樣，對不上的會列在下面。</p>
+    <textarea id="mcTxt" rows="10" style="width:100%;font-size:16px;padding:8px;border-radius:8px;border:1.5px solid var(--soft)"></textarea>
+    <button id="mcSave" style="margin-top:8px">儲存名單</button><div id="mcRes" style="font-size:14px;margin-top:8px;line-height:1.6"></div></details>
   <div id="imp" hidden><h3 style="font-size:18px;font-weight:900;margin-bottom:6px">匯入舊資料</h3><p style="margin:0 0 8px;color:var(--mute);font-size:14px">在舊的 Claude 網頁按「複製全部資料（搬家用）」，再貼到下面。</p><textarea id="impTxt" placeholder="貼上這裡"></textarea><label class="ap" style="justify-content:flex-start;margin-top:8px"><input type="checkbox" id="impOnly" checked> 只匯入客戶名單（不要舊的出貨紀錄和價格）</label><div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="primary" id="impGo">開始匯入</button><button id="impX">關閉</button><button id="impDel" class="mini danger">刪掉之前匯入的舊單</button><span id="impMsg" style="font-weight:700"></span></div></div>
 </section>
 </div>
@@ -681,6 +685,13 @@ const makeXlsx=sheets=>{
 $("rCycSel").onchange=async()=>{const c=$("rCust").value.trim(),v=+$("rCycSel").value;if(!c)return;if(mode!=="db"){$("rCycMsg").textContent="請先登入";return}
   const cy={...(meta.cycle||{})};if(v)cy[c]=v;else delete cy[c];meta.cycle=cy;
   try{await db.doc("meta/book").set(meta);$("rCycMsg").textContent=v?`已記住：上月 ${v+1} 號～本月 ${v} 號`:"已改回月底結"}catch(e){$("rCycMsg").textContent="儲存失敗，請再試一次"}};
+function drawMc(){const l=meta.monthCusts||[],all=allCusts();$("mcN").textContent=l.length?`（${l.length} 位）`:"（還沒有）";
+  if(document.activeElement!==$("mcTxt"))$("mcTxt").value=l.join("\n");
+  const miss=l.filter(n=>!all.includes(n));
+  $("mcRes").innerHTML=!l.length?"":miss.length?`<b>${l.length-miss.length} 位對上了，${miss.length} 位在網頁上找不到：</b><br>`+miss.map(n=>{const near=all.filter(c=>c.includes(n)||n.includes(c)).slice(0,4);return `・${esc(n)}${near.length?`　<span style="color:var(--mute)">可能是：${near.map(esc).join("、")}</span>`:""}`}).join("<br>"):`<b>${l.length} 位全部對上了</b>`}
+$("mcSave").onclick=async()=>{if(mode!=="db"){$("mcRes").textContent="請先登入";return}
+  meta.monthCusts=[...new Set($("mcTxt").value.split(/\n/).map(x=>x.trim()).filter(Boolean))];$("mcTxt").blur();drawMc();
+  try{await db.doc("meta/book").set(meta)}catch(e){$("mcRes").textContent="儲存失敗，請再試一次"}};
 $("rXls").onclick=()=>exportXls(false);$("rXlsD").onclick=()=>exportXls(false,{stmt:true,title:"禾華食品 月底結帳總表"});$("rXlsB").onclick=()=>exportXls(true);
 $("rAll").onclick=()=>{const a=$("rFrom").value,b=$("rTo").value;exportXls(true,{all:true,title:"禾華食品 月底結帳總表",name:`全部客戶 ${a&&b?monTxt(a,b):""} 月底結帳.xlsx`})};
 $("closeBtn").onclick=async()=>{const d=$("oDate").value||today(),m=$("closeMsg");
@@ -1019,7 +1030,7 @@ auth.onAuthStateChanged(u=>{
   $("gate").hidden=true;b.textContent="登出";b.onclick=()=>auth.signOut().then(()=>location.reload());
   mode="db";checkSave();
   if(started)return;started=true;start();
-  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{}};drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
+  db.doc("meta/book").onSnapshot(s=>{if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));meta={prices:v.prices||{},custs:v.custs||[],unit:v.unit||"台斤",last:v.last||{},removed:v.removed||[],balCusts:v.balCusts||[],cashCusts:v.cashCusts||[],cycle:v.cycle||{},monthCusts:v.monthCusts||[]};drawMc();drawCusts();drawBal();if(!$("vCollect").hidden)drawCol()}},()=>{});
 });
 }
 </script>
