@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 16:34 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 16:40 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -155,7 +155,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
     </div>
     <div class="tot">
       <div><div class="tsum"><div class="trows"><small id="oTotL">本單合計</small><b id="oTotal" class="r">$0</b><small class="acc2" hidden>未付</small><b id="oPrev" class="r acc2" hidden></b><small class="acc2" hidden>已付</small><b id="oPaid" class="r acc2" hidden></b></div><div id="oGrand" hidden><small>共計</small><b id="oGrandAmt"></b></div></div><div class="msg" id="oMsg"></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="oClear">清空</button><button class="primary" id="oSave" disabled>儲存這張單</button><label class="ap"><input type="checkbox" id="oAuto"> 存好直接出單</label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto"><button class="primary" id="oSave" disabled>儲存這張單</button><button id="oClear">清空</button><label class="ap"><input type="checkbox" id="oAuto"> 存好直接出單</label></div>
     </div>
   </div>
   <div id="pad" hidden>
