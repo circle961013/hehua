@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 17:09 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 17:11 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -263,6 +263,8 @@ body.padopen{padding-bottom:340px}
 .trip-bar b{font-size:22px}.trip-bar button{background:var(--bg);color:var(--ink)}
 .trip-bar button:disabled{opacity:.4}
 .trips .ord{font-size:15px}
+.tsw{position:relative;margin-bottom:8px;border-radius:12px}.tsw .ord{margin-bottom:0;position:relative;z-index:1;transition:transform .2s;touch-action:pan-y}.tsw.drag .ord{transition:none}
+.tdel{position:absolute;right:0;top:0;bottom:0;width:100px;border:0;border-radius:12px;background:#d7261e;color:#fff;font-size:18px;font-weight:900;visibility:hidden}.tsw.open .tdel,.tsw.drag .tdel{visibility:visible}
 </style>
 <style>
 .mrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:8px}
@@ -1066,11 +1068,24 @@ function drawCol(){const d=cDay||today();$("cWk").textContent="（星期"+wk(d)+
   $("cSave").disabled=!sel.length||!cWho;$("cSave").textContent=cWho?`出貨收款（${cWho}）`:"先選收款人員";
   $("cEdNo").hidden=!cEd;if(cEd){$("cSave").disabled=!cWho;$("cSave").textContent="儲存更改";$("cSelTxt").textContent=`更改 第${cEd.no}趟・收款：${cWho}・${sel.length} 張`}
   const trips={};tp.forEach(p=>{(trips[p.trip]=trips[p.trip]||{id:p.trip,no:p.tripNo,by:p.by,list:[]}).list.push(p)});
-  $("cTrips").innerHTML=Object.values(trips).sort((a,b)=>b.no-a.no).map(t=>{const fin=t.list.every(p=>p.fin);return `<div class="ord${fin?" fin":""}${cEd&&cEd.tid===t.id?" ted":""}"><div class="ord-top"><b>第${t.no}趟・${esc(t.by)}</b><span style="display:flex;align-items:center;gap:12px"><button class="mini" data-ted="${esc(t.id)}">更改</button><label class="tdone"><input type="checkbox" data-fin="${esc(t.id)}"${fin?" checked":""}> 收款完成</label><b class="num">${money(t.list.reduce((s,p)=>s+p.amt,0))}</b></span></div><div style="color:var(--mute);margin-top:4px">${t.list.sort((a,b)=>(a.ots||0)-(b.ots||0)).map(p=>esc(p.customer)+(p.add?"（追加）":"")+" "+money(p.amt)).join("、")}</div></div>`}).join("")||'<div class="empty">還沒有記任何一趟</div>';
+  $("cTrips").innerHTML=Object.values(trips).sort((a,b)=>b.no-a.no).map(t=>{const fin=t.list.every(p=>p.fin);return `<div class="tsw" data-sw="${esc(t.id)}"><button class="tdel" data-tdel="${esc(t.id)}">刪除整趟</button><div class="ord${fin?" fin":""}${cEd&&cEd.tid===t.id?" ted":""}"><div class="ord-top"><b>第${t.no}趟・${esc(t.by)}</b><span style="display:flex;align-items:center;gap:12px"><button class="mini" data-ted="${esc(t.id)}">更改</button><label class="tdone"><input type="checkbox" data-fin="${esc(t.id)}"${fin?" checked":""}> 收款完成</label><b class="num">${money(t.list.reduce((s,p)=>s+p.amt,0))}</b></span></div><div style="color:var(--mute);margin-top:4px">${t.list.sort((a,b)=>(a.ots||0)-(b.ots||0)).map(p=>esc(p.customer)+(p.add?"（追加）":"")+" "+money(p.amt)).join("、")}</div></div></div>`}).join("")||'<div class="empty">還沒有記任何一趟</div>';
 }
 $("cTrips").addEventListener("change",async e=>{const t=e.target.dataset.fin;if(!t)return;const on=e.target.checked,bt=db.batch();
   cPay.filter(p=>p.trip===t).forEach(p=>bt.set(db.collection("collects").doc(p.id),{fin:on},{merge:true}));
   try{await bt.commit()}catch(err){$("cMsg").textContent="儲存失敗，請再試一次";e.target.checked=!on}});
+// swipe a trip left to show 刪除整趟
+{let el=null,x0=0,y0=0,dx=0,on=false;const T=$("cTrips"),shut=k=>T.querySelectorAll(".tsw.open").forEach(w=>{if(w!==k){w.classList.remove("open");w.querySelector(".ord").style.transform=""}});
+  T.addEventListener("pointerdown",e=>{const w=e.target.closest(".tsw");if(!w||e.target.closest(".tdel"))return;shut(w);el=w;x0=e.clientX;y0=e.clientY;dx=0;on=false});
+  T.addEventListener("pointermove",e=>{if(!el)return;const mx=e.clientX-x0,my=e.clientY-y0;if(!on){if(Math.abs(my)>10&&Math.abs(my)>Math.abs(mx)){el=null;return}if(Math.abs(mx)<10)return;on=true;el.classList.add("drag")}
+    const base=el.classList.contains("open")?-110:0;dx=Math.min(0,Math.max(-140,base+mx));el.querySelector(".ord").style.transform=`translateX(${dx}px)`});
+  const up=()=>{if(!el)return;const w=el;el=null;w.classList.remove("drag");if(!on)return;const o=dx<-55;w.classList.toggle("open",o);w.querySelector(".ord").style.transform=o?"translateX(-110px)":"";
+    const stop=ev=>{ev.stopPropagation();ev.preventDefault()};w.addEventListener("click",stop,{capture:true,once:true});setTimeout(()=>w.removeEventListener("click",stop,{capture:true}),50)};
+  ["pointerup","pointercancel"].forEach(k=>T.addEventListener(k,up));
+  document.addEventListener("pointerdown",e=>{if(!e.target.closest("#cTrips .tsw"))shut(null)});
+  T.addEventListener("click",async e=>{const b=e.target.closest("[data-tdel]");if(!b)return;const id=b.dataset.tdel,l=cPay.filter(p=>p.trip===id);if(!l.length)return;
+    if(!await askBox("刪除整趟？",`第${l[0].tripNo}趟・${l[0].by}`,money(l.reduce((s,p)=>s+p.amt,0)),"刪除整趟"))return;
+    const bt=db.batch();l.forEach(p=>bt.delete(db.collection("collects").doc(p.id)));if(cEd&&cEd.tid===id){cEd=null;cSel.clear()}
+    try{await bt.commit()}catch(err){$("cMsg").textContent="刪除失敗，請再試一次"}})}
 // 更改 a trip: which slips it collected, and who collected it
 $("cTrips").addEventListener("click",e=>{const b=e.target.closest("[data-ted]");if(b)tEdit(b.dataset.ted)});
 function tEdit(tid){const mine=cPay.filter(p=>p.trip===tid);if(!mine.length)return;
