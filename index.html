@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 00:36 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 09:46 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -537,17 +537,19 @@ function owedRow(o,top){if(!o.acc||balC!==o.customer)return "";const c=dueChain(
 function orderCard(o,withEdit){
   return `<div class="ord"><div class="ord-top"><b>${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span style="display:flex;gap:6px;align-items:center"><b class="num">${money(o.total)}</b>${owedRow(o,1)}<button class="mini" data-po="${esc(o.id)}">檢視</button><button class="mini" data-pd="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span></div><ul>${o.items.map(i=>`<li><span>${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num">${money(i.amt)}</span></li>`).join("")}${owedRow(o)}${o.note?`<li class="ow1"><span>備註：${esc(o.note)}${o.noteP?"（印在單上）":""}</span></li>`:""}</ul></div>`;
 }
-let balC=null,balUn=[],balOrd=[],balPay=[];
+let balC=null,balUn=[],balOrd=[],balPay=[],balCol=[];
 
-function watchBal(c){if(c===balC)return;balUn.forEach(f=>f());balUn=[];balC=c;balOrd=[];balPay=[];drawBal();if(!c||!db)return;
+function watchBal(c){if(c===balC)return;balUn.forEach(f=>f());balUn=[];balC=c;balOrd=[];balPay=[];balCol=[];drawBal();if(!c||!db)return;
   balUn.push(db.collection("orders").where("customer","==",c).onSnapshot(s=>{balOrd=s.docs.map(d=>({...d.data(),id:d.id}));drawBal();updAcc()},()=>{}));
-  balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.trip);drawBal();updAcc()},()=>{}))}
+  balUn.push(db.collection("pays").where("customer","==",c).onSnapshot(s=>{balPay=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.trip);drawBal();updAcc()},()=>{}));
+  // cash collected in 每日收款 counts as paid for that slip
+  balUn.push(db.collection("collects").where("customer","==",c).onSnapshot(s=>{balCol=s.docs.map(d=>{const x=d.data();return {id:"col_"+d.id,col:true,customer:x.customer,ord:x.oid,amt:x.amt||0,date:x.date,ts:x.ts||0}});drawBal();updAcc()},()=>{}))}
 function drawBal(){const c=balC,on=!!c&&(meta.balCusts||[]).includes(c);$("cashOn").disabled=!c;$("cashOn").checked=!!c&&(meta.cashCusts||[]).includes(c);$("balTog").hidden=!c;$("balOn").checked=on;$("bal").hidden=!on;if(!on)return;
   const ch=dueChain(),n=ch.all.length,L=ch.all[n-1],due=(n?ch.due[n-1]:0)-ch.after;
   $("balLbl").textContent=c+" 累積未付";$("balAmt").textContent=money(due);
   $("balSub").textContent=L?`最後一張單 ${md(L.date)}（${wk(L.date)}）${L.acc?"累積未付":"金額"} ${money(ch.due[n-1])}${ch.after?"，之後已付 "+money(ch.after):""}`:"還沒有出貨單";
-  const ps=[...balPay].sort((a,b)=>b.ts-a.ts).slice(0,5);
-  $("payList").innerHTML=ps.map(p=>`<div class="pay"><span>${p.date.replace(/-/g,"/")}（${wk(p.date)}）已付 <b>${money(p.amt)}</b>${p.note?"・"+esc(p.note):""}</span><button class="mini" data-dp="${esc(p.id)}">刪除</button></div>`).join("")+(balPay.length>5?`<p>只顯示最近 5 筆，共 ${balPay.length} 筆</p>`:"")}
+  const ps=[...balPay,...balCol].sort((a,b)=>b.ts-a.ts).slice(0,5);
+  $("payList").innerHTML=ps.map(p=>`<div class="pay"><span>${p.date.replace(/-/g,"/")}（${wk(p.date)}）已付 <b>${money(p.amt)}</b>${p.col?"・每日收款":p.note?"・"+esc(p.note):""}</span>${p.col?"":`<button class="mini" data-dp="${esc(p.id)}">刪除</button>`}</div>`).join("")+(balPay.length+balCol.length>5?`<p>只顯示最近 5 筆，共 ${balPay.length+balCol.length} 筆</p>`:"")}
 $("cashOn").onchange=async()=>{const c=balC;if(!c)return;const on=$("cashOn").checked;
   meta.cashCusts=(meta.cashCusts||[]).filter(x=>x!==c);if(on)meta.cashCusts.push(c);drawBal();
   try{await db.doc("meta/book").set(meta)}catch(e){msg("儲存失敗，請再試一次")}};
@@ -924,8 +926,8 @@ function dueChain(extra){const k=x=>[x.date,x.ts||0],lt=(a,b)=>a[0]<b[0]||(a[0]=
   const all=[...balOrd.filter(x=>!extra||x.id!==extra.id),...(extra?[extra]:[])].sort((a,b)=>lt(k(a),k(b))?-1:lt(k(b),k(a))?1:0);
   const owner=x=>{const st=all.findIndex(d=>d.id===x.ord);if(st>=0)return st;const n=all.findIndex(d=>lt(k(x),k(d)));return n};
   const P=all.map(()=>0),ids=all.map(()=>[]);let after=0;
-  balPay.forEach(x=>{const w=owner(x);if(w<0){after+=x.amt||0;return}P[w]+=x.amt||0;if(!x.ord)ids[w].push(x.id)});
-  const due=[];all.forEach((o,i)=>{due[i]=o.acc?(i?due[i-1]:0)+(o.total||0)-P[i]:(o.total||0)});
+  [...balPay,...balCol].forEach(x=>{const w=owner(x);if(w<0){after+=x.amt||0;return}P[w]+=x.amt||0;if(!x.ord)ids[w].push(x.id)});
+  const due=[];all.forEach((o,i)=>{due[i]=(o.acc&&i?due[i-1]:0)+(o.total||0)-P[i]});
   return {all,due,P,ids,after}}
 function dueCalc(o){const c=dueChain({...o,ts:o.ts||Date.now()}),me=c.all.findIndex(x=>x.id===o.id);
   return {prev:me>0?c.due[me-1]:0,P:c.P[me]+(me===c.all.length-1?c.after:0),ids:c.ids[me]}}
