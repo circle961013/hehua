@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 14:41 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 14:48 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -481,10 +481,11 @@ $("oSave").onclick=async()=>{
   if(!date)return msg("請選日期");
   const accL=lines.some(l=>l.kind==="acc"),payL=lines.find(l=>l.kind==="pay"),paid=payL?parseFloat(payL.price)||0:0;
   const items=lines.filter(l=>!l.kind&&l.name.trim()).map(l=>({name:l.name.trim(),note:l.note||"",qty:parseFloat(l.qty)||0,unit:l.unit,price:parseFloat(l.price)||0,amt:amt(l),...(l.up?{up:true}:{})}));
-  if(!items.length)return msg("請至少加一個品項");
+  if(!items.length&&!accL&&!payL)return msg("請至少加一個品項");
+  if(!items.length&&payL&&!paid)return msg("請填已付款金額");
   if(items.some(i=>!i.qty))return msg("有品項還沒填數量");
   const o={id:editing||("o"+Date.now()+Math.random().toString(36).slice(2,6)),date,month:date.slice(0,7),customer:cust,items,total:items.reduce((s,i)=>s+i.amt,0),ts:Date.now(),...(accL?{acc:true}:{}),...($("oNote").value.trim()?{note:$("oNote").value.trim(),noteP:$("oNoteP").checked}:{})};
-  {const nt=$("oNote").value.trim();meta.notes=meta.notes||{};if(nt)meta.notes[cust]={t:nt,p:$("oNoteP").checked};else delete meta.notes[cust]}meta.prices[cust]=meta.prices[cust]||{};items.forEach(i=>meta.prices[cust][i.name]={price:i.price,unit:i.unit});meta.last=meta.last||{};meta.last[cust]=items.map(i=>({name:i.name,qty:i.qty,price:i.price,unit:i.unit}));
+  {const nt=$("oNote").value.trim();meta.notes=meta.notes||{};if(nt)meta.notes[cust]={t:nt,p:$("oNoteP").checked};else delete meta.notes[cust]}meta.prices[cust]=meta.prices[cust]||{};items.forEach(i=>meta.prices[cust][i.name]={price:i.price,unit:i.unit});meta.last=meta.last||{};if(items.length)meta.last[cust]=items.map(i=>({name:i.name,qty:i.qty,price:i.price,unit:i.unit}));
   if(!meta.custs.includes(cust))meta.custs.push(cust);if(meta.removed)meta.removed=meta.removed.filter(x=>x!==cust);
   $("oSave").disabled=true;
   try{await putOrder(o);
