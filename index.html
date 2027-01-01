@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 16:17 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 16:26 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -484,8 +484,8 @@ $("lines").addEventListener("change",e=>{if(e.target.className!=="nm")return;
 $("lines").addEventListener("click",e=>{if(e.target.closest(".x")){lines.splice(+e.target.closest("tr").dataset.i,1);drawLines()}});
 function updTotal(){const g=lines.reduce((s,l)=>s+amt(l),0);$("oTotal").textContent=money(g);
   {const a=lines.some(l=>l.kind==="acc"),pl=lines.find(l=>l.kind==="pay"),pv=accPrev(),P=pl?parseFloat(pl.price)||0:0;
-   const on=a||!!pl;document.querySelectorAll(".acc2").forEach(e=>e.hidden=!on);$("oGrand").hidden=!on;document.querySelector(".trows").classList.toggle("sm",on);$("oTotL").textContent=on?"小計":"本單合計";
-   if(on){$("oPrev").textContent=pv==null?"—":money(pv);$("oPaid").textContent="-"+money(P);$("oGrandAmt").textContent=pv==null?"—":money(pv+g-P)}}$("oSave").textContent=editing?"儲存修改":"儲存這張單";checkSave()}
+   const on=true,acc=a||!!pl;document.querySelectorAll(".acc2").forEach(e=>e.hidden=!on);$("oGrand").hidden=!on;document.querySelector(".trows").classList.toggle("sm",on);$("oTotL").textContent=on?"小計":"本單合計";
+   {const v=acc?pv:0;$("oPrev").textContent=v==null?"—":money(v);$("oPaid").textContent="-"+money(P);$("oGrandAmt").textContent=v==null?"—":money(v+g-P)}}$("oSave").textContent=editing?"儲存修改":"儲存這張單";checkSave()}
 function checkSave(){$("oSave").disabled=mode!=="db"||!lines.length}
 function msg(t){$("oMsg").textContent=t;if(t)setTimeout(()=>{if($("oMsg").textContent===t)$("oMsg").textContent=""},4000)}
 $("lines").addEventListener("click",e=>{const b=e.target.closest(".up1");if(!b)return;const l=lines[+b.closest("tr").dataset.i];l.up=!l.up;b.classList.toggle("on",l.up);b.textContent=l.up?"漲價 ✓":"漲價"});
