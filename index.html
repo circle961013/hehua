@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 17:05 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 17:09 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -256,7 +256,7 @@ body.padopen{padding-bottom:340px}
 .crow input{position:absolute;left:8px;top:9px;width:20px;height:20px;min-height:0;margin:0}
 .crow:has(input:checked){border-color:var(--ink);background:var(--peach)}
 .crow .nm{font-weight:900;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.crow .am{font-weight:700;font-size:14px;color:var(--mute)}
-.crow.done{padding-left:8px;cursor:default}.tdone{display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px;cursor:pointer}.tdone input{width:22px;height:22px;min-height:0;margin:0}.ord.fin{background:var(--peach)}.crow .mini{min-height:26px;padding:1px 8px;font-size:12px;align-self:flex-start;margin-top:2px}
+.crow.done{padding-left:8px;cursor:default}.tdone{display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px;cursor:pointer}.tdone input{width:22px;height:22px;min-height:0;margin:0}.ord.fin{background:var(--peach)}.ord.ted{outline:3px dashed #d7261e;outline-offset:3px}.crow .mini{min-height:26px;padding:1px 8px;font-size:12px;align-self:flex-start;margin-top:2px}
 .crow.done{opacity:.75;background:var(--peach)}
 .crow .tag{align-self:flex-start;font-size:11px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:8px;padding:2px 8px}
 .trip-bar{position:sticky;bottom:8px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
@@ -1066,7 +1066,7 @@ function drawCol(){const d=cDay||today();$("cWk").textContent="（星期"+wk(d)+
   $("cSave").disabled=!sel.length||!cWho;$("cSave").textContent=cWho?`出貨收款（${cWho}）`:"先選收款人員";
   $("cEdNo").hidden=!cEd;if(cEd){$("cSave").disabled=!cWho;$("cSave").textContent="儲存更改";$("cSelTxt").textContent=`更改 第${cEd.no}趟・收款：${cWho}・${sel.length} 張`}
   const trips={};tp.forEach(p=>{(trips[p.trip]=trips[p.trip]||{id:p.trip,no:p.tripNo,by:p.by,list:[]}).list.push(p)});
-  $("cTrips").innerHTML=Object.values(trips).sort((a,b)=>b.no-a.no).map(t=>{const fin=t.list.every(p=>p.fin);return `<div class="ord${fin?" fin":""}"><div class="ord-top"><b>第${t.no}趟・${esc(t.by)}</b><span style="display:flex;align-items:center;gap:12px"><button class="mini" data-ted="${esc(t.id)}">更改</button><label class="tdone"><input type="checkbox" data-fin="${esc(t.id)}"${fin?" checked":""}> 收款完成</label><b class="num">${money(t.list.reduce((s,p)=>s+p.amt,0))}</b></span></div><div style="color:var(--mute);margin-top:4px">${t.list.sort((a,b)=>(a.ots||0)-(b.ots||0)).map(p=>esc(p.customer)+(p.add?"（追加）":"")+" "+money(p.amt)).join("、")}</div></div>`}).join("")||'<div class="empty">還沒有記任何一趟</div>';
+  $("cTrips").innerHTML=Object.values(trips).sort((a,b)=>b.no-a.no).map(t=>{const fin=t.list.every(p=>p.fin);return `<div class="ord${fin?" fin":""}${cEd&&cEd.tid===t.id?" ted":""}"><div class="ord-top"><b>第${t.no}趟・${esc(t.by)}</b><span style="display:flex;align-items:center;gap:12px"><button class="mini" data-ted="${esc(t.id)}">更改</button><label class="tdone"><input type="checkbox" data-fin="${esc(t.id)}"${fin?" checked":""}> 收款完成</label><b class="num">${money(t.list.reduce((s,p)=>s+p.amt,0))}</b></span></div><div style="color:var(--mute);margin-top:4px">${t.list.sort((a,b)=>(a.ots||0)-(b.ots||0)).map(p=>esc(p.customer)+(p.add?"（追加）":"")+" "+money(p.amt)).join("、")}</div></div>`}).join("")||'<div class="empty">還沒有記任何一趟</div>';
 }
 $("cTrips").addEventListener("change",async e=>{const t=e.target.dataset.fin;if(!t)return;const on=e.target.checked,bt=db.batch();
   cPay.filter(p=>p.trip===t).forEach(p=>bt.set(db.collection("collects").doc(p.id),{fin:on},{merge:true}));
