@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 15:43 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 15:47 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -552,12 +552,12 @@ function owedInfo(o){if(!o.acc||balC!==o.customer)return null;const c=dueChain()
 function orderCard(o,withEdit){const w=owedInfo(o),btn=`<span class="obtn"><button class="mini" data-po="${esc(o.id)}">檢視</button><button class="mini" data-pd="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span>`,
   wide=innerWidth>=1000,F=w||wide,E=F?'<span></span><span></span>':'',X='<span></span>';
   // phone: not enough room for the columns, so one amount per row on the right
-  if(w&&innerWidth<1000)return `<div class="ord"><div class="ogrid"><b class="onm">${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><span></span>${btn}
+  if(w&&innerWidth<1000)return `<div class="ord"><div class="ogrid"><b class="onm">${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?`<div style="margin-top:4px;line-height:1">${ADD}</div>`:""}</b><span></span>${btn}
 <b class="oa g" style="grid-column:1/-1;text-align:left;margin-top:4px">${money(o.total)} / ${money(w.prev-w.P)} / <span style="color:var(--ink)">共計 ${money(w.due)}</span></b><div class="oline"></div>
 ${o.items.map(i=>`<span class="ol">${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num oc">${money(i.amt)}</span><span></span>`).join("")}
 <span class="ol">◎累積未付</span><span class="num oc">${money(w.prev)}</span><span></span>${w.P?`<span class="ol">◉已付款</span><span class="num oc">-${money(w.P)}</span><span></span>`:""}
 ${o.note?`<span class="ol onote2">備註：${esc(o.note)}${o.noteP?"（印在單上）":""}</span>`:""}</div></div>`;
-  return `<div class="ord"><div class="ogrid${F?" acc":""}"><b class="onm">${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?" "+ADD:""}</b><b class="num oa g">${money(o.total)}</b>${w?`<b class="num oa g">/ ${money(w.prev-w.P)}</b><b class="num oa">/ 共計 ${money(w.due)}</b>`:F?`<span></span><b class="num oa">/ 共計 ${money(o.total)}</b>`:""}${btn}
+  return `<div class="ord"><div class="ogrid${F?" acc":""}"><b class="onm">${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?`<div style="margin-top:4px;line-height:1">${ADD}</div>`:""}</b><b class="num oa g">${money(o.total)}</b>${w?`<b class="num oa g">/ ${money(w.prev-w.P)}</b><b class="num oa">/ 共計 ${money(w.due)}</b>`:F?`<span></span><b class="num oa">/ 共計 ${money(o.total)}</b>`:""}${btn}
 <div class="oline"></div>
 ${o.items.map(i=>`<span class="ol">${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num oc">${money(i.amt)}</span>${E}<span></span>`).join("")}
 ${w?`<span class="ol">◎累積未付</span><span></span><span class="num oc">${money(w.prev)}</span>${X}<span></span>${w.P?`<span class="ol">◉已付款</span><span></span><span class="num oc">-${money(w.P)}</span>${X}<span></span>`:""}`:""}
