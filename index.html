@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 10:41 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 14:40 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -772,7 +772,7 @@ async function buildMail(){const d=$("oDate").value||today(),cyc=meta.cycle||{},
     os.forEach(o=>{const a=ad(o);tot+=o.total;(o.items||[]).forEach((i,k)=>rows.push([C(k?"":rd(o.date)+(a?" 追加":""),k?0:4),N(i.name+(i.up?"（漲價）":"")),N(i.qty),N(i.price),N(i.amt)]));rows.push([N(""),N(""),N(""),H("小計"),N(o.total)])});
     rows.push([H("總金額"),N(""),N(""),N(""),N(tot)]);
     sheets.push({name:c,rows,cols:[16,16,12,8,12],breaks:[st-1],merge:["A1:C1","B2:C2",`A${st}:E${st}`,`B${st+1}:E${st+1}`]})});
-  const name=`${md(d)} 月結客人.xlsx`,blob=makeXlsx(sheets);
+  const name=`${+d.slice(5,7)}月${+d.slice(8)}日月結.xlsx`,blob=makeXlsx(sheets);
   return {subject:`禾華 ${sd(d)} 月結客人出貨`,body:L.join("\n"),name,file:new File([blob],name,{type:blob.type})}}
 // kept ready in the background (rebuilt when the day's slips change) so 月結 opens the share sheet at once
 let prepT=0;async function prepMail(){try{mailPack=await buildMail()}catch(e){}}
@@ -781,7 +781,7 @@ $("mailBtn").onclick=async()=>{if(mode!=="db"){$("closeBox").hidden=false;$("clo
   if(!mailPack){try{mailPack=await buildMail()}catch(e){$("closeBox").hidden=false;$("closeMsg").textContent="讀取失敗，請再按一次";return}}
   const pk=mailPack;
   // iPad / iPhone: share sheet with the Excel attached (pick 郵件; the address is in the text so it can be copied)
-  if(navigator.canShare&&navigator.canShare({files:[pk.file]})){try{await navigator.share({files:[pk.file],title:pk.subject,text:(meta.mail?"寄給："+meta.mail+"\n\n":"")+pk.body})}catch(e){}return}
+  if(navigator.canShare&&navigator.canShare({files:[pk.file]})){try{await navigator.share({files:[pk.file]})}catch(e){}return}
   // elsewhere: save the Excel, then open the mail app with the text
   try{await dl.save({filename:pk.name,data:pk.file})}catch(e){}
   if(!meta.mail&&!(await askMail()))return;
