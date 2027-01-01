@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 17:17 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 17:23 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -279,7 +279,7 @@ body.padopen{padding-bottom:340px}
 <style>
 .ask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
 .ask[hidden]{display:none}
-.ask-b:has(#askX:not([hidden])){max-width:560px}#askX{text-align:left;margin-bottom:14px;display:grid;gap:10px}#askX[hidden]{display:none}.axr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.axr>b{width:80px;font-size:16px}
+.ask-b:has(#askX:not([hidden])){max-width:560px}#askX{text-align:left;margin-bottom:14px;display:grid;gap:10px}#askX[hidden]{display:none}.axr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.axr>b{width:80px;font-size:16px}.axr[hidden]{display:none}#axA{width:140px;font-size:22px;font-weight:900;letter-spacing:2px;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;min-height:44px}
 #axD{flex:1;min-width:0;font-size:18px;font-weight:900;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;min-height:44px}
 .axb{display:flex;gap:6px;flex-wrap:wrap;flex:1}.axb button{min-height:44px;padding:4px 14px;font-size:17px;font-weight:900;border:2px solid var(--ink);border-radius:10px;background:var(--card)}.axb button.on{background:var(--ink);color:var(--bg)}
 .ask-b{background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:20px;max-width:420px;width:100%;text-align:center}
@@ -288,7 +288,7 @@ body.padopen{padding-bottom:340px}
 .ask-b .bt{display:flex;gap:10px}.ask-b .bt button{flex:1;font-size:18px;font-weight:900;min-height:50px}
 .ask-b .ok{background:var(--ink);color:var(--bg)}
 </style>
-<div class="ask" id="ask" hidden><div class="ask-b"><p id="askT"></p><div class="ask-r"><span id="askW"></span><span id="askA"></span></div><div id="askX" hidden><div class="axr"><b>收款日期</b><input type="date" id="axD"></div><div class="axr"><b>收款方式</b><div class="axb" id="axW"></div></div><div class="axr"><b>收款人</b><div class="axb" id="axP"></div></div></div><div class="bt"><button id="askNo">取消</button><button class="ok" id="askOk">確認</button></div></div></div>
+<div class="ask" id="ask" hidden><div class="ask-b"><p id="askT"></p><div class="ask-r"><span id="askW"></span><span id="askA"></span></div><div id="askX" hidden><div class="axr"><b>收款日期</b><input type="date" id="axD"></div><div class="axr"><b>收款方式</b><div class="axb" id="axW"></div></div><div class="axr" id="axPr"><b>收款人</b><div class="axb" id="axP"></div></div><div class="axr" id="axAr" hidden><b>末5碼</b><input id="axA" inputmode="numeric" maxlength="5" autocomplete="off"></div></div><div class="bt"><button id="askNo">取消</button><button class="ok" id="askOk">確認</button></div></div></div>
 <section id="vMonth" hidden>
   <div><label class="f" for="mCust">客戶</label><div class="sg"><input id="mCust" placeholder="選擇客戶" autocomplete="off"><div class="sg-list" hidden></div></div></div>
   <div id="mGrid"></div>
@@ -1181,15 +1181,16 @@ function drawMon(){drawMGrid();const c=mC;$("mBody").hidden=!c;if(!c)return;
   $("mTitle").textContent=c+" 每個月的帳";
   const par=(meta.mlink||{})[c],pAmt=mm=>{const d=maDocs.find(x=>x.customer===par&&x.month===mm);if(d&&d.amt!=null)return d.amt;return maOrd.filter(o=>o.customer===par&&(o.date||"").slice(0,7)===mm).reduce((t,o)=>t+(o.total||0),0)};
   $("mList").innerHTML=months.length?months.map(m=>{const d=dm[m]||{},paper=d.amt!=null,amt=paper?d.amt:auto[m]||0,[y,mo]=m.split("-");
-    return `<div class="mrow${d.paid?" paid":""}"><span class="nm">${+y-1911}年${+mo}月<br><span style="font-size:13px;font-weight:500;color:var(--mute)">${paper?"紙本單":"網頁出貨單"}${d.paid&&d.paidDate?"・"+md(d.paidDate)+(d.payWay?" "+esc(d.payWay):"")+(d.payBy?" "+esc(d.payBy):"")+" 收":""}</span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><button class="mini" data-ma="${m}" title="改金額">${money(amt)}</button>${par&&pAmt(m)?`<span style="font-size:13px;color:var(--mute);white-space:nowrap">（${esc(par)} ${money(pAmt(m))}）</span>`:""}</span><label class="mpaid"><input type="checkbox" data-mp="${m}"${d.paid?" checked":""}> 已收款</label></div>`}).join(""):'<div class="empty">這位客戶還沒有任何月份，下面可以新增紙本單</div>'}
+    return `<div class="mrow${d.paid?" paid":""}"><span class="nm">${+y-1911}年${+mo}月<br><span style="font-size:13px;font-weight:500;color:var(--mute)">${paper?"紙本單":"網頁出貨單"}${d.paid&&d.paidDate?"・"+md(d.paidDate)+(d.payWay?" "+esc(d.payWay):"")+(d.payBy?" "+esc(d.payBy):"")+(d.acct5?" 末5碼 "+esc(d.acct5):"")+" 收":""}</span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><button class="mini" data-ma="${m}" title="改金額">${money(amt)}</button>${par&&pAmt(m)?`<span style="font-size:13px;color:var(--mute);white-space:nowrap">（${esc(par)} ${money(pAmt(m))}）</span>`:""}</span><label class="mpaid"><input type="checkbox" data-mp="${m}"${d.paid?" checked":""}> 已收款</label></div>`}).join(""):'<div class="empty">這位客戶還沒有任何月份，下面可以新增紙本單</div>'}
 async function mSet(m,v){try{await db.collection("monthly").doc(mId(mC,m)).set({customer:mC,month:m,...v},{merge:true});$("mMsg").textContent=""}catch(e){$("mMsg").textContent="儲存失敗，請再試一次"}}
 $("mList").addEventListener("change",e=>{const m=e.target.dataset.mp;if(!m)return;const on=e.target.checked,[y,mo]=m.split("-"),amt=e.target.closest(".mrow").querySelector("[data-ma]").textContent;
   e.target.checked=!on;
   // a 總單 group (meta.mlink branch>總單): ticking one ticks the 總單 and every branch with it
   const ml=meta.mlink||{},par=ml[mC]||(Object.values(ml).includes(mC)?mC:""),grp=par?[...new Set([par,...Object.keys(ml).filter(k=>ml[k]===par)])].filter(n=>n!==mC):[];
   let way="",by="";const seg=(id,l,get,set)=>{const d=$(id);d.innerHTML=l.map(x=>`<button type="button" data-x="${x}" class="${x===get()?"on":""}">${x}</button>`).join("");d.onclick=ev=>{const b=ev.target.closest("[data-x]");if(!b)return;set(get()===b.dataset.x?"":b.dataset.x);d.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.x===get()))}};
-  $("askX").hidden=!on;if(on){$("axD").value=today();seg("axW",PAYWAY,()=>way,v=>way=v);seg("axP",WHO,()=>by,v=>by=v)}
-  askBox(`${+y-1911}年${+mo}月`,mC+(grp.length?"（連同 "+grp.join("、")+"）":""),amt,on?"確認收款":"改回未收").then(ok=>{$("askX").hidden=true;if(ok){e.target.checked=on;const v={paid:on,paidDate:on?($("axD").value||today()):"",payWay:on?way:"",payBy:on?by:""};mSet(m,v);
+  const wire=()=>{const r=way==="匯款";$("axPr").hidden=r;$("axAr").hidden=!r};
+  $("askX").hidden=!on;if(on){$("axD").value=today();$("axA").value="";seg("axW",PAYWAY,()=>way,v=>{way=v;wire()});wire();seg("axP",WHO,()=>by,v=>by=v)}
+  askBox(`${+y-1911}年${+mo}月`,mC+(grp.length?"（連同 "+grp.join("、")+"）":""),amt,on?"確認收款":"改回未收").then(ok=>{$("askX").hidden=true;if(ok){e.target.checked=on;const v={paid:on,paidDate:on?($("axD").value||today()):"",payWay:on?way:"",payBy:on&&way!=="匯款"?by:"",acct5:on&&way==="匯款"?$("axA").value.replace(/\D/g,"").slice(0,5):""};mSet(m,v);
     grp.forEach(n=>db.collection("monthly").doc(mId(n,m)).set({customer:n,month:m,...v},{merge:true}).catch(()=>{}))}})});
 function askBox(t,w,a,okTxt){return new Promise(res=>{$("askT").textContent=t;$("askW").textContent=w;$("askA").textContent=a;$("askOk").textContent=okTxt;$("ask").hidden=false;
   const done=v=>{$("ask").hidden=true;$("askOk").onclick=$("askNo").onclick=null;res(v)};$("askOk").onclick=()=>done(true);$("askNo").onclick=()=>done(false)})}
