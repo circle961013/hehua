@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 17:27 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 17:28 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -280,16 +280,17 @@ body.padopen{padding-bottom:340px}
 .ask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
 .ask[hidden]{display:none}
 .ask-b:has(#askX:not([hidden])){max-width:560px}
-.ask-b:has(#askX:not([hidden])){background:linear-gradient(#fff7ea,#ffeede);border-color:#c2571a}
-.ask-b:has(#askX:not([hidden])) #askT{background:#c2571a;color:#fff;border-color:#c2571a}
-.ask-b:has(#askX:not([hidden])) #askW{background:#e6f0ff;border-color:#2b5fb8;color:#1d3f7a}
-.ask-b:has(#askX:not([hidden])) #askA{background:#e5f6e8;border-color:#23834a;color:#17653a}
-.ask-b:has(#askX:not([hidden])) #askOk{background:#23834a;border-color:#23834a;color:#fff}
-#askX .axr>b{color:#c2571a}#axD{background:#fffbe6;border-color:#c99a00}#axA{background:#eef4ff;border-color:#2b5fb8;color:#1d3f7a}
-#axW [data-x="現金"]{border-color:#23834a;color:#23834a}#axW [data-x="現金"].on{background:#23834a;color:#fff}
-#axW [data-x="匯款"]{border-color:#2b5fb8;color:#2b5fb8}#axW [data-x="匯款"].on{background:#2b5fb8;color:#fff}
-#axW [data-x="支票"]{border-color:#7a3fb0;color:#7a3fb0}#axW [data-x="支票"].on{background:#7a3fb0;color:#fff}
-#axP button{border-color:#d9822b;color:#a85a12}#axP button.on{background:#d9822b;color:#fff}#askX{text-align:left;margin-bottom:14px;display:grid;gap:10px}#askX[hidden]{display:none}.axr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.axr>b{width:80px;font-size:16px}.axr[hidden]{display:none}#axA{width:140px;font-size:22px;font-weight:900;letter-spacing:2px;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;min-height:44px}
+.ask-b:has(#askX:not([hidden])){background:linear-gradient(#f4f0ea,#ece6df);border-color:#a8857a}
+.ask-b:has(#askX:not([hidden])) #askT{background:#a8857a;color:#fff;border-color:#a8857a}
+.ask-b:has(#askX:not([hidden])) #askW{background:#e3e8ec;border-color:#7f93a3;color:#4f6372}
+.ask-b:has(#askX:not([hidden])) #askA{background:#e4ebe2;border-color:#8a9e86;color:#5b6e58}
+.ask-b:has(#askX:not([hidden])) #askOk{background:#8a9e86;border-color:#8a9e86;color:#fff}
+#askX .axr>b{color:#a8857a}#axD{background:#f3eee2;border-color:#bfae8c}#axA{background:#eef4ff;border-color:#7f93a3;color:#4f6372}
+#axW [data-x="現金"]{border-color:#8a9e86;color:#8a9e86}#axW [data-x="現金"].on{background:#8a9e86;color:#fff}
+#axW [data-x="匯款"]{border-color:#7f93a3;color:#7f93a3}#axW [data-x="匯款"].on{background:#7f93a3;color:#fff}
+#axW [data-x="支票"]{border-color:#9d8aa5;color:#9d8aa5}#axW [data-x="支票"].on{background:#9d8aa5;color:#fff}
+#askX input:focus{outline:2px solid #a8857a;outline-offset:1px;box-shadow:none}#askX #axD{border:2px solid #bfae8c!important}#askX #axA{border:2px solid #7f93a3!important;background:#e3e8ec}.ask-b:has(#askX:not([hidden])) #askNo{border:2px solid #a8857a;color:#7d6258;background:#f7f3ee}
+#axP button{border-color:#c29d85;color:#8f6e5a}#axP button.on{background:#c29d85;color:#fff}#askX{text-align:left;margin-bottom:14px;display:grid;gap:10px}#askX[hidden]{display:none}.axr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.axr>b{width:80px;font-size:16px}.axr[hidden]{display:none}#axA{width:140px;font-size:22px;font-weight:900;letter-spacing:2px;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;min-height:44px}
 #axD{flex:1;min-width:0;font-size:18px;font-weight:900;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;min-height:44px}
 .axb{display:flex;gap:6px;flex-wrap:wrap;flex:1}.axb button{min-height:44px;padding:4px 14px;font-size:17px;font-weight:900;border:2px solid var(--ink);border-radius:10px;background:var(--card)}.axb button.on{background:var(--ink);color:var(--bg)}
 .ask-b{background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:20px;max-width:420px;width:100%;text-align:center}
