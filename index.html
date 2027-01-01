@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 16:43 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 16:47 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -112,7 +112,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 .tot b{font-size:clamp(28px,6vw,40px);font-weight:900;font-variant-numeric:tabular-nums}
 .tot small{color:var(--mute);font-weight:700;margin-right:8px}
 .tsum{display:flex;align-items:center;gap:28px;flex-wrap:wrap}.trows{display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:4px}.trows .r{text-align:right}.trows [hidden]{display:none}
-.trows.sm b,.trows.sm small{font-size:17px;line-height:1.5}#oGrand b{font-size:clamp(23px,5.1vw,34px)}#oGrand small{font-size:22px}
+.trows.sm b,.trows.sm small{font-size:17px;line-height:1.5}@media(min-width:700px){.tot{flex-wrap:nowrap}.tot>div:first-child{flex-shrink:0}.tsum{flex-wrap:nowrap;gap:20px}#oGrand{white-space:nowrap}}#oGrand b{font-size:clamp(23px,5.1vw,34px)}#oGrand small{font-size:22px}
 .primary{background:var(--red);color:#fff;border-color:var(--red);font-size:17px;padding:8px 26px}
 .primary:disabled{opacity:.45;cursor:not-allowed}
 .msg{font-size:14px;font-weight:700;color:var(--red);min-height:1.2em;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
