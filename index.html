@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 15:53 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 16:05 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -111,6 +111,8 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
 .tot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-top:2px solid var(--line);background:var(--peach)}
 .tot b{font-size:clamp(28px,6vw,40px);font-weight:900;font-variant-numeric:tabular-nums}
 .tot small{color:var(--mute);font-weight:700;margin-right:8px}
+.tsum{display:flex;align-items:center;gap:28px;flex-wrap:wrap}.trows{display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:4px}.trows .r{text-align:right}.trows [hidden]{display:none}
+#oGrand b{font-size:clamp(36px,8vw,54px)}#oGrand small{font-size:18px}
 .primary{background:var(--red);color:#fff;border-color:var(--red);font-size:17px;padding:8px 26px}
 .primary:disabled{opacity:.45;cursor:not-allowed}
 .msg{font-size:14px;font-weight:700;color:var(--red);min-height:1.2em;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -152,7 +154,7 @@ label.f{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bo
       <div class="empty" id="linesEmpty">點上面的品項加進這張單</div>
     </div>
     <div class="tot">
-      <div><small>本單合計</small><b id="oTotal">$0</b><div id="oDue" hidden style="font-weight:900;font-size:17px"></div><div class="msg" id="oMsg"></div></div>
+      <div><div class="tsum"><div class="trows"><small id="oTotL">本單合計</small><b id="oTotal" class="r">$0</b><small class="acc2" hidden>未付</small><b id="oPrev" class="r acc2" hidden></b><small class="acc2" hidden>已付</small><b id="oPaid" class="r acc2" hidden></b></div><div id="oGrand" hidden><small>共計</small><b id="oGrandAmt"></b></div></div><div class="msg" id="oMsg"></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="oClear">清空</button><button class="primary" id="oSave" disabled>儲存這張單</button><label class="ap"><input type="checkbox" id="oAuto"> 存好直接出單</label></div>
     </div>
   </div>
@@ -482,7 +484,8 @@ $("lines").addEventListener("change",e=>{if(e.target.className!=="nm")return;
 $("lines").addEventListener("click",e=>{if(e.target.closest(".x")){lines.splice(+e.target.closest("tr").dataset.i,1);drawLines()}});
 function updTotal(){const g=lines.reduce((s,l)=>s+amt(l),0);$("oTotal").textContent=money(g);
   {const a=lines.some(l=>l.kind==="acc"),pl=lines.find(l=>l.kind==="pay"),pv=accPrev(),P=pl?parseFloat(pl.price)||0:0;
-   $("oDue").hidden=!a;if(a)$("oDue").textContent=pv==null?"":`累積未付 ${money(pv+g-P)}`}$("oSave").textContent=editing?"儲存修改":"儲存這張單";checkSave()}
+   const on=a||!!pl;document.querySelectorAll(".acc2").forEach(e=>e.hidden=!on);$("oGrand").hidden=!on;$("oTotL").textContent=on?"小計":"本單合計";
+   if(on){$("oPrev").textContent=pv==null?"—":money(pv);$("oPaid").textContent="-"+money(P);$("oGrandAmt").textContent=pv==null?"—":money(pv+g-P)}}$("oSave").textContent=editing?"儲存修改":"儲存這張單";checkSave()}
 function checkSave(){$("oSave").disabled=mode!=="db"||!lines.length}
 function msg(t){$("oMsg").textContent=t;if(t)setTimeout(()=>{if($("oMsg").textContent===t)$("oMsg").textContent=""},4000)}
 $("lines").addEventListener("click",e=>{const b=e.target.closest(".up1");if(!b)return;const l=lines[+b.closest("tr").dataset.i];l.up=!l.up;b.classList.toggle("on",l.up);b.textContent=l.up?"漲價 ✓":"漲價"});
