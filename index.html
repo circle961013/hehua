@@ -57,7 +57,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 <header>
   <div><h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">禾華食品出貨系統<button id="closeBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="今天的單全部匯出 Excel">關店</button><button id="mailBtn" class="mini" style="font-size:16px;font-weight:900;padding:6px 14px" title="月結客人的帳寄 email">月結</button></h1><p>選客戶、點品項、填斤數和單價；<br>月底一鍵看每位客戶的總額。</p></div>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">連線中…</span><button class="mini" id="authBtn" hidden></button></div>
-  <div class="ver" id="ver">網頁版本：1/1 15:47 更新</div>
+  <div class="ver" id="ver">網頁版本：1/1 15:53 更新</div>
 </header>
 <div id="netWarn" hidden style="position:sticky;top:0;z-index:50;background:#c0392b;color:#fff;font-weight:900;font-size:17px;padding:12px 14px;border-radius:10px;margin-bottom:10px;line-height:1.4"></div>
 <div id="closeBox" hidden style="margin:-4px 0 12px"><p id="closeMsg" style="font-size:14px;color:var(--mute);margin:0"></p></div>
@@ -204,7 +204,8 @@ body.padopen{padding-bottom:340px}
 .ogrid .oline{grid-column:1/-1;border-top:1.5px solid var(--soft);margin:8px 0 4px}
 .ogrid .ol,.ogrid .oc{font-size:14px;color:var(--mute)}.ogrid .oc{text-align:right;white-space:nowrap}
 .ogrid .onote2{grid-column:1/-1}
-@media(max-width:999px){.ogrid .obtn{grid-column:1/-1;margin-top:6px}.ogrid{column-gap:8px}.ogrid .oa,.ogrid .onm{font-size:15px}}
+@media(min-width:760px) and (max-width:1099px){.ord:has(.ogrid.acc){zoom:.84}}
+@media(max-width:759px){.ogrid .obtn{grid-column:1/-1;margin-top:6px}.ogrid{column-gap:8px}.ogrid .oa,.ogrid .onm{font-size:15px}}
 .mini{min-height:36px;padding:2px 10px;font-size:14px;border-color:var(--soft)}
 .addtag{display:inline-block;border:2px solid var(--red);color:var(--red);font-size:12px;font-weight:900;padding:1px 8px;border-radius:999px;vertical-align:middle}
 .mini.danger{color:var(--red);border-color:var(--red)}
@@ -550,9 +551,9 @@ function owedRow(o,top){if(!o.acc||balC!==o.customer)return "";const c=dueChain(
 function owedInfo(o){if(!o.acc||balC!==o.customer)return null;const c=dueChain(),i=c.all.findIndex(x=>x.id===o.id);if(i<0)return null;
   return {prev:i?c.due[i-1]:0,P:c.P[i],due:c.due[i]}}
 function orderCard(o,withEdit){const w=owedInfo(o),btn=`<span class="obtn"><button class="mini" data-po="${esc(o.id)}">檢視</button><button class="mini" data-pd="${esc(o.id)}">列印</button><button class="mini" data-ed="${esc(o.id)}">修改</button><button class="mini danger" data-del="${esc(o.id)}">刪除</button></span>`,
-  wide=innerWidth>=1000,F=w||wide,E=F?'<span></span><span></span>':'',X='<span></span>';
+  wide=innerWidth>=760,F=w||wide,E=F?'<span></span><span></span>':'',X='<span></span>';
   // phone: not enough room for the columns, so one amount per row on the right
-  if(w&&innerWidth<1000)return `<div class="ord"><div class="ogrid"><b class="onm">${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?`<div style="margin-top:4px;line-height:1">${ADD}</div>`:""}</b><span></span>${btn}
+  if(w&&innerWidth<760)return `<div class="ord"><div class="ogrid"><b class="onm">${esc(o.customer)} <span style="color:var(--mute);font-weight:500;font-size:14px">${md(o.date)}（${wk(o.date)}）</span>${isAdd(o,[...dayOrders,...repOrders])?`<div style="margin-top:4px;line-height:1">${ADD}</div>`:""}</b><span></span>${btn}
 <b class="oa g" style="grid-column:1/-1;text-align:left;margin-top:4px">${money(o.total)} / ${money(w.prev-w.P)} / <span style="color:var(--ink)">共計 ${money(w.due)}</span></b><div class="oline"></div>
 ${o.items.map(i=>`<span class="ol">${esc(i.name)}${i.up?"（漲價）":""}${i.note?"·"+esc(i.note):""}　${i.qty}${esc(i.unit)} × ${money(i.price)}</span><span class="num oc">${money(i.amt)}</span><span></span>`).join("")}
 <span class="ol">◎累積未付</span><span class="num oc">${money(w.prev)}</span><span></span>${w.P?`<span class="ol">◉已付款</span><span class="num oc">-${money(w.P)}</span><span></span>`:""}
@@ -1140,7 +1141,7 @@ function drawMGrid(){if($("mcBox").open)drawNoAmt();const u=unpaidSet(),l0=meta.
 function fitGrid(){requestAnimationFrame(()=>$("mGrid").querySelectorAll("button").forEach(b=>{let f=15;b.style.fontSize="";while(b.scrollWidth>b.clientWidth&&f>9){f-=0.5;b.style.fontSize=f+"px"}}))}
 addEventListener("resize",()=>{if(!$("vMonth").hidden)fitGrid()});
 // turning the iPad switches the slip cards between the column and the stacked layout
-{let rw=innerWidth>=1000,rt=0;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{const n=innerWidth>=1000;if(n!==rw){rw=n;drawDay()}},200)})}
+{let rw=innerWidth>=760,rt=0;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{const n=innerWidth>=760;if(n!==rw){rw=n;drawDay()}},200)})}
 $("mGrid").addEventListener("click",e=>{const b=e.target.closest("[data-mc]");if(!b)return;const n=b.dataset.mc;$("mCust").value=n===mC?"":n;watchMon();if($("mCust").value)setTimeout(()=>$("mBody").scrollIntoView({behavior:"smooth",block:"start"}),50)});
 function drawMon(){drawMGrid();const c=mC;$("mBody").hidden=!c;if(!c)return;
   const auto={};mOrd.forEach(o=>{const m=(o.date||"").slice(0,7);if(m)auto[m]=(auto[m]||0)+(o.total||0)});
